@@ -1,0 +1,10 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Addons are not committed; restore them via addons/README.md
+/addons/*
+!/addons/README.md
+
+# Local Claude Code settings
+.claude/settings.local.json
