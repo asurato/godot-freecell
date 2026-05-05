@@ -4,6 +4,9 @@ const STARTING_SEED := 42
 
 var _game: GameModel
 var _initializing: bool = false
+# Set true while applying purely-visual moves (e.g. undo/redo). Suppresses
+# on_cards_moved's pure-layer write-back so we don't double-count.
+var _suppress_sync: bool = false
 @onready var _card_manager: CardManager = $CardManager
 
 
@@ -124,7 +127,7 @@ func _send_card_to_pile(card: Card, dest_pile: Pile) -> void:
 # ---- Drop validation hooks called by pile views ----
 
 func can_drop_on_tableau(view: TableauPileView, cards: Array) -> bool:
-	if _initializing:
+	if _initializing or _suppress_sync:
 		return true
 	if _game.is_won():
 		return false
@@ -142,7 +145,7 @@ func can_drop_on_tableau(view: TableauPileView, cards: Array) -> bool:
 
 
 func can_drop_on_free(view: FreeCellView, cards: Array) -> bool:
-	if _initializing:
+	if _initializing or _suppress_sync:
 		return true
 	if _game.is_won():
 		return false
@@ -155,7 +158,7 @@ func can_drop_on_free(view: FreeCellView, cards: Array) -> bool:
 
 
 func can_drop_on_home(view: HomeCellView, cards: Array) -> bool:
-	if _initializing:
+	if _initializing or _suppress_sync:
 		return true
 	if _game.is_won():
 		return false
@@ -168,7 +171,7 @@ func can_drop_on_home(view: HomeCellView, cards: Array) -> bool:
 
 
 func on_cards_moved(sources: Array, dest, cards: Array) -> void:
-	if _initializing or cards.is_empty():
+	if _initializing or _suppress_sync or cards.is_empty():
 		return
 	var dest_zone := _zone_of_view(dest)
 	if dest_zone == null:
@@ -194,17 +197,79 @@ func on_cards_moved(sources: Array, dest, cards: Array) -> void:
 func _on_undo() -> void:
 	if not _game.can_undo():
 		return
-	_game.undo()
-	_render_board()
+	var group := _game.undo_group()
+	if group == null:
+		return
+	# Apply only the inverse moves visually (in reverse order), so unaffected
+	# cards stay put instead of getting a fresh tween from a full re-render.
+	_suppress_sync = true
+	for i in range(group.moves.size() - 1, -1, -1):
+		var m: MoveModel = group.moves[i]
+		_apply_visual_move(m.card, m.to, m.from)
+	_suppress_sync = false
 	_post_action()
 
 
 func _on_redo() -> void:
 	if not _game.can_redo():
 		return
-	_game.redo()
-	_render_board()
+	var group := _game.redo_group()
+	if group == null:
+		return
+	_suppress_sync = true
+	for m in group.moves:
+		_apply_visual_move(m.card, m.from, m.to)
+	_suppress_sync = false
 	_post_action()
+
+
+# Moves the visual Card node corresponding to `card_model` from the pile that
+# represents `from` to the pile that represents `to`. Skips history (already
+# tracked by the pure layer).
+func _apply_visual_move(card_model: CardModel, from: ZoneRefModel, to: ZoneRefModel) -> void:
+	var from_pile := _pile_for_zone(from)
+	var to_pile := _pile_for_zone(to)
+	if from_pile == null or to_pile == null:
+		return
+	var card_node := _find_card_in_pile(from_pile, card_model)
+	if card_node == null:
+		return
+	# Move the card visually. _suppress_sync gates can_drop_on_* (so the
+	# already-undone pure-layer state doesn't reject the inverse move) and
+	# on_cards_moved (so we don't re-write the pure layer).
+	to_pile.move_cards([card_node], -1, false)
+
+
+func _pile_for_zone(zone: ZoneRefModel) -> Pile:
+	if zone == null:
+		return null
+	match zone.zone:
+		BoardModel.Zone.TABLEAU:
+			return _tableau_pile(zone.index)
+		BoardModel.Zone.FREE:
+			return _free_pile_view(zone.index)
+		BoardModel.Zone.HOME:
+			return _home_pile_view(zone.index)
+	return null
+
+
+func _find_card_in_pile(pile: Pile, model: CardModel) -> Card:
+	for c in pile._held_cards:
+		var info: Dictionary = c.card_info
+		var suit_name: String = String(info.get("suit", ""))
+		var rank: int = int(info.get("rank", 0))
+		if rank == model.rank and _suit_matches(suit_name, model.suit):
+			return c
+	return null
+
+
+func _suit_matches(suit_name: String, suit_enum: int) -> bool:
+	match suit_enum:
+		CardModel.Suit.SPADES: return suit_name == "spades"
+		CardModel.Suit.HEARTS: return suit_name == "hearts"
+		CardModel.Suit.DIAMONDS: return suit_name == "diamonds"
+		CardModel.Suit.CLUBS: return suit_name == "clubs"
+	return false
 
 
 func _on_new_game() -> void:

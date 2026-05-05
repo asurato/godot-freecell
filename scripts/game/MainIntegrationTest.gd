@@ -189,6 +189,180 @@ func test_double_click_sends_ace_home():
 	main.queue_free()
 
 
+# ---- Multi-move preserves bottom-to-top order at destination ----
+
+# Regression for: when dragging the bottom of a 2-card run (e.g. dragging the 3
+# in a [3, 2] sequence) the destination pile must end up with [3, 2] (3 at the
+# bottom, 2 on top), not the reversed [2, 3].
+func test_multi_move_preserves_stack_order_at_destination():
+	var main = await _spawn_main()
+	main._game._board = BoardModel.new()
+	# Source col 0: spade3, heart2 — valid 2-card run with spade3 at bottom.
+	main._game._board.tableau_push(0, CardModel.new(CardModel.Suit.SPADES, 3))
+	main._game._board.tableau_push(0, CardModel.new(CardModel.Suit.HEARTS, 2))
+	# Dest col 1: heart4 — accepts spade3.
+	main._game._board.tableau_push(1, CardModel.new(CardModel.Suit.HEARTS, 4))
+
+	var src: TableauPileView = main.get_node("CardManager/Tableau/Tableau0")
+	var dest: TableauPileView = main.get_node("CardManager/Tableau/Tableau1")
+	# _spawn_main triggers a real deal that populates every tableau pile; clear
+	# the two we care about so we can stage exactly the scenario under test.
+	src.clear_cards()
+	dest.clear_cards()
+	await get_tree().process_frame
+
+	# Stage Card nodes directly (bypassing the factory, which calls
+	# _card_can_be_added before card_container is set and would be rejected by
+	# can_drop_on_tableau in this controlled scenario).
+	var s3 := _make_card_with("spades", 3, src)
+	var h2 := _make_card_with("hearts", 2, src)
+	var h4 := _make_card_with("hearts", 4, dest)
+	src._held_cards.append(s3)
+	src._held_cards.append(h2)
+	src.get_node("Cards").add_child(s3)
+	src.get_node("Cards").add_child(h2)
+	dest._held_cards.append(h4)
+	dest.get_node("Cards").add_child(h4)
+
+	# Hand the run to the destination in BOTTOM-to-TOP order, mirroring what
+	# TableauPileView.hold_card produces during a real drag.
+	var ok := dest.move_cards([s3, h2])
+	assert_true(ok, "Multi-move should succeed under capacity")
+
+	# Visual order: dest._held_cards bottom→top should be [heart4, spade3, heart2].
+	assert_eq(dest._held_cards.size(), 3)
+	assert_eq(int(dest._held_cards[0].card_info.get("rank", 0)), 4,
+		"heart 4 stays at the bottom of dest")
+	assert_eq(int(dest._held_cards[1].card_info.get("rank", 0)), 3,
+		"spade 3 lands ON TOP of heart 4")
+	assert_eq(int(dest._held_cards[2].card_info.get("rank", 0)), 2,
+		"heart 2 stays on top of spade 3")
+	# And the pure layer should also reflect it.
+	assert_eq(main._game.board().tableau_size(1), 3)
+
+	main.queue_free()
+
+
+# ---- Multi-card hold puts every card in the run into HOLDING state ----
+
+# When the user grabs the bottom of a valid run, every card in the run must
+# transition to HOLDING so each one independently follows the cursor (instead
+# of only the pressed card moving).
+func test_hold_run_transitions_all_cards_to_holding_state():
+	var main = await _spawn_main()
+	var src: TableauPileView = main.get_node("CardManager/Tableau/Tableau0")
+	src.clear_cards()
+	await get_tree().process_frame
+
+	var s5 := _make_card_with("spades", 5, src)
+	var h4 := _make_card_with("hearts", 4, src)
+	var c3 := _make_card_with("clubs", 3, src)
+	for c in [s5, h4, c3]:
+		src._held_cards.append(c)
+		src.get_node("Cards").add_child(c)
+	await get_tree().process_frame
+
+	# Simulate the real input flow: pressing s5 enters it into HOLDING first
+	# (which is what causes Card._enter_state to call container.hold_card).
+	s5.change_state(DraggableObject.DraggableState.HOLDING)
+
+	assert_eq(src._holding_cards.size(), 3, "All 3 cards in the run should be held")
+	for c in [s5, h4, c3]:
+		assert_eq(c.current_state, DraggableObject.DraggableState.HOLDING,
+			"Each card in the held run should be in HOLDING state")
+
+	main.queue_free()
+
+
+# ---- Undo physically returns the moved card to its source pile ----
+
+# Regression for: pure-layer undo worked but the visual card never moved back,
+# because can_drop_on_* still validated against the post-undo pure state and
+# rejected the inverse move.
+func test_undo_returns_card_to_source_pile_visually():
+	var main = await _spawn_main()
+	# Stage a tableau-to-freecell move that won't trigger safe-auto-send on
+	# undo: a lone spade 5 (A/2 are unconditional, but 5 needs both red 4s on
+	# home which we don't set up here).
+	main._game._board = BoardModel.new()
+	main._game._board.tableau_push(0, CardModel.new(CardModel.Suit.SPADES, 5))
+	var src: TableauPileView = main.get_node("CardManager/Tableau/Tableau0")
+	var free0: FreeCellView = main.get_node("CardManager/FreeCells/Free0")
+	# Clear all visual piles to match the controlled board state.
+	for col in range(BoardModel.TABLEAU_COUNT):
+		(main.get_node("CardManager/Tableau/Tableau%d" % col) as Pile).clear_cards()
+	for i in range(BoardModel.HOME_COUNT):
+		(main.get_node("CardManager/HomeCells/Home%d" % i) as Pile).clear_cards()
+	for i in range(BoardModel.FREE_COUNT):
+		(main.get_node("CardManager/FreeCells/Free%d" % i) as Pile).clear_cards()
+	await get_tree().process_frame
+
+	var s5 := _make_card_with("spades", 5, src)
+	src._held_cards.append(s5)
+	src.get_node("Cards").add_child(s5)
+	await get_tree().process_frame
+
+	main._handle_double_click(s5)
+	await get_tree().process_frame
+	# Sanity: s5 is now visually on free0.
+	assert_true(free0._held_cards.has(s5), "Pre-undo: s5 should be on free cell 0")
+	assert_false(src._held_cards.has(s5), "Pre-undo: src should be empty")
+
+	main._on_undo()
+	await get_tree().process_frame
+
+	assert_true(src._held_cards.has(s5),
+		"After undo: s5 must be back on source tableau visually")
+	assert_false(free0._held_cards.has(s5),
+		"After undo: free cell must no longer hold s5 visually")
+	assert_eq(s5.card_container, src,
+		"After undo: s5.card_container should point back at the source pile")
+
+	main.queue_free()
+
+
+# ---- Undo applies only to affected cards, not a full re-render ----
+
+# Regression for: Undo used to call _render_board() which freed every Card and
+# spawned new ones, producing a "restart"-style motion on every card. The fix
+# applies just the inverse moves to the existing nodes. Verify by checking
+# that Card node identities are preserved across an undo.
+func test_undo_preserves_unrelated_card_nodes():
+	var main = await _spawn_main()
+	# Snapshot every Card node currently on the board.
+	var before: Array = []
+	for col in range(BoardModel.TABLEAU_COUNT):
+		var pile: TableauPileView = main.get_node("CardManager/Tableau/Tableau%d" % col)
+		for c in pile._held_cards:
+			before.append(c)
+
+	# Make a real legal move so there's something to undo. Use double-click on
+	# whichever tableau-top is an Ace (deal is deterministic via STARTING_SEED).
+	# To keep the test robust to seed changes, just synthesize a single move
+	# in the model and a corresponding visual move.
+	# Find any tableau column whose top card is movable to a freecell (always
+	# true since freecells start empty).
+	var src_col := 0
+	var src_pile: TableauPileView = main.get_node("CardManager/Tableau/Tableau%d" % src_col)
+	var top_card: Card = src_pile._held_cards.back()
+	main._handle_double_click(top_card)
+	await get_tree().process_frame
+	# At least one move should have been recorded.
+	assert_true(main._game.can_undo(), "Move must have been recorded for undo to be testable")
+
+	# Now undo.
+	main._on_undo()
+	await get_tree().process_frame
+
+	# All previously-existing Card nodes must still exist (not freed and
+	# re-spawned by a full re-render).
+	for c in before:
+		assert_true(is_instance_valid(c),
+			"Card nodes should survive an undo without being re-created")
+
+	main.queue_free()
+
+
 func test_double_click_falls_back_to_freecell():
 	var main = await _spawn_main()
 	main._game._board = BoardModel.new()

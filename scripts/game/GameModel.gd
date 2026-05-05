@@ -124,19 +124,30 @@ func try_double_click(from: ZoneRefModel) -> bool:
 
 
 func undo() -> bool:
+	return undo_group() != null
+
+
+# Performs the undo and returns the reverted MoveGroupModel (or null if none).
+# Exposed so the view layer can animate only the affected cards instead of
+# re-rendering the entire board.
+func undo_group() -> MoveGroupModel:
 	if not can_undo():
-		return false
-	_history.undo(_board)
-	return true
+		return null
+	return _history.undo(_board)
 
 
 func redo() -> bool:
+	return redo_group() != null
+
+
+# Performs the redo and returns the reapplied MoveGroupModel (or null if none).
+func redo_group() -> MoveGroupModel:
 	if not can_redo():
-		return false
-	_history.redo(_board)
+		return null
+	var group := _history.redo(_board)
 	# Redo can re-trigger a win.
 	_check_win_after_move()
-	return true
+	return group
 
 
 func tick(delta: float) -> void:
