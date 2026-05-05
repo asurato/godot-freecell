@@ -143,6 +143,30 @@ func tick(delta: float) -> void:
 	_session.tick(delta)
 
 
+# Send all cards that are safe to auto-send to home cells, repeatedly,
+# until no more safe moves exist. Each card sent counts as one move and
+# is recorded as its own history group, so undo backs them off one at a
+# time. Returns the number of cards sent.
+func auto_send_safe_until_done() -> int:
+	if _won:
+		return 0
+	var sent := 0
+	var safety := 60  # at most 52 cards can ever be sent
+	while safety > 0:
+		safety -= 1
+		var spec := SafeAutoSendModel.find_one(_board)
+		if spec.is_empty():
+			break
+		var move := MoverModel.apply_single(_board, spec.from, spec.to)
+		_history.push(MoveGroupModel.new([move]))
+		_session.record_move()
+		sent += 1
+		_check_win_after_move()
+		if _won:
+			break
+	return sent
+
+
 # Returns the planned single-card moves for auto-complete, or empty array.
 # Application is the caller's responsibility (so it can be visualized).
 func auto_complete_plan() -> Array:

@@ -235,6 +235,9 @@ func _on_auto_complete() -> void:
 
 # Called after any action that may have changed game state.
 func _post_action() -> void:
+	var sent := _game.auto_send_safe_until_done()
+	if sent > 0:
+		_render_board()
 	_update_button_states()
 	_update_stats_label()
 	if _game.is_won():

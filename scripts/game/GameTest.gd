@@ -220,3 +220,94 @@ func test_apply_auto_complete_finishes_eligible_game():
 	var n = g.apply_auto_complete()
 	assert_eq(n, 52)
 	assert_true(g.is_won())
+
+
+# ---- Safe auto-send ----
+
+func test_auto_send_safe_until_done_sends_aces():
+	var g = GameModel.new()
+	g._board = BoardModel.new()
+	# Each tableau column tops with an ace; safe-send must move all four.
+	g._board.tableau_push(0, _card(CardModel.Suit.SPADES, 1))
+	g._board.tableau_push(1, _card(CardModel.Suit.HEARTS, 1))
+	g._board.tableau_push(2, _card(CardModel.Suit.DIAMONDS, 1))
+	g._board.tableau_push(3, _card(CardModel.Suit.CLUBS, 1))
+	var sent = g.auto_send_safe_until_done()
+	assert_eq(sent, 4)
+	assert_eq(g.session_stats().moves, 4, "Each safe send is one move")
+	for col in range(4):
+		assert_true(g._board.tableau_is_empty(col))
+
+
+func test_auto_send_safe_does_not_send_unsafe_card():
+	var g = GameModel.new()
+	g._board = BoardModel.new()
+	# Spades 3 with only one red 2 on home → unsafe.
+	g._board.tableau_push(0, _card(CardModel.Suit.SPADES, 3))
+	g._board.home_push(0, _card(CardModel.Suit.HEARTS, 1))
+	g._board.home_push(0, _card(CardModel.Suit.HEARTS, 2))
+	# diamonds 2 missing → spades 3 must stay.
+	# Also need spades 1, 2 on home for it to even be a legal target.
+	g._board.home_push(1, _card(CardModel.Suit.SPADES, 1))
+	g._board.home_push(1, _card(CardModel.Suit.SPADES, 2))
+	var sent = g.auto_send_safe_until_done()
+	assert_eq(sent, 0)
+	assert_false(g._board.tableau_is_empty(0))
+
+
+func test_auto_send_safe_chains_after_uncovering():
+	var g = GameModel.new()
+	g._board = BoardModel.new()
+	# Column 0 (top→bottom): Heart2 then Spade1 underneath.
+	# Spade1 is unreachable until Heart2 is sent. Heart2 needs Heart1 home.
+	g._board.tableau_push(0, _card(CardModel.Suit.SPADES, 1))  # bottom
+	g._board.tableau_push(0, _card(CardModel.Suit.HEARTS, 2))  # top
+	g._board.home_push(0, _card(CardModel.Suit.HEARTS, 1))
+	# Heart2 sends (rank 2 always safe), uncovering Spade1 which then sends.
+	var sent = g.auto_send_safe_until_done()
+	assert_eq(sent, 2)
+	assert_true(g._board.tableau_is_empty(0))
+	assert_eq(g.session_stats().moves, 2)
+
+
+func test_auto_send_safe_undo_backs_off_one_card_at_a_time():
+	var g = GameModel.new()
+	g._board = BoardModel.new()
+	g._board.tableau_push(0, _card(CardModel.Suit.SPADES, 1))
+	g._board.tableau_push(1, _card(CardModel.Suit.HEARTS, 1))
+	g.auto_send_safe_until_done()
+	# Two separate history groups → two undos to fully revert.
+	assert_true(g.can_undo())
+	g.undo()
+	assert_true(g.can_undo())
+	g.undo()
+	assert_false(g.can_undo())
+
+
+func test_auto_send_safe_no_op_when_won():
+	var g = GameModel.new()
+	g._board = BoardModel.new()
+	# Build a winning board.
+	for s in range(4):
+		for r in range(1, 14):
+			g._board.home_push(s, _card(s, r))
+	g._won = true
+	var sent = g.auto_send_safe_until_done()
+	assert_eq(sent, 0)
+
+
+func test_auto_send_safe_triggers_win_when_it_drains_board():
+	var g = GameModel.new()
+	g._board = BoardModel.new()
+	# Pre-fill homes up to Q for all suits.
+	for s in range(4):
+		for r in range(1, 13):
+			g._board.home_push(s, _card(s, r))
+	# Place all four kings on tableau tops.
+	g._board.tableau_push(0, _card(CardModel.Suit.SPADES, 13))
+	g._board.tableau_push(1, _card(CardModel.Suit.HEARTS, 13))
+	g._board.tableau_push(2, _card(CardModel.Suit.DIAMONDS, 13))
+	g._board.tableau_push(3, _card(CardModel.Suit.CLUBS, 13))
+	var sent = g.auto_send_safe_until_done()
+	assert_eq(sent, 4)
+	assert_true(g.is_won())
