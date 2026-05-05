@@ -11,20 +11,47 @@ func _ready() -> void:
 	_game = GameModel.new()
 	_game.new_game(STARTING_SEED)
 	# Wait one frame so CardManager has finished its own _ready (preloads assets).
-	call_deferred("_populate_initial_board")
+	call_deferred("_render_board")
 
 
-func _populate_initial_board() -> void:
+# Re-renders the entire board view from the pure-layer board state.
+# Clears all addon piles and recreates Card nodes via the factory.
+func _render_board() -> void:
 	_initializing = true
-	var board := _game.board()
-	var tableau_root: Node = $CardManager/Tableau
+
 	for col in range(BoardModel.TABLEAU_COUNT):
-		var pile: Pile = tableau_root.get_node("Tableau%d" % col)
+		_tableau_pile(col).clear_cards()
+	for i in range(BoardModel.FREE_COUNT):
+		_free_pile_view(i).clear_cards()
+	for i in range(BoardModel.HOME_COUNT):
+		_home_pile_view(i).clear_cards()
+
+	var board := _game.board()
+	for col in range(BoardModel.TABLEAU_COUNT):
 		var stack := board.tableau_column(col)
 		for card in stack:
-			var c := _card_manager.card_factory.create_card(card.image_filename().get_basename(), pile)
+			var c := _card_manager.card_factory.create_card(card.image_filename().get_basename(), _tableau_pile(col))
 			if c != null:
 				_attach_card_listeners(c)
+	for i in range(BoardModel.FREE_COUNT):
+		if not board.free_is_empty(i):
+			var card := board.free_get(i)
+			var c := _card_manager.card_factory.create_card(card.image_filename().get_basename(), _free_pile_view(i))
+			if c != null:
+				_attach_card_listeners(c)
+	for i in range(BoardModel.HOME_COUNT):
+		# BoardModel exposes only home_top/home_pop, so emulate bottom-to-top
+		# iteration by popping from a clone.
+		var clone_board := board.clone()
+		var stack: Array = []
+		while not clone_board.home_is_empty(i):
+			stack.append(clone_board.home_pop(i))
+		stack.reverse()
+		for card in stack:
+			var c := _card_manager.card_factory.create_card(card.image_filename().get_basename(), _home_pile_view(i))
+			if c != null:
+				_attach_card_listeners(c)
+
 	_initializing = false
 
 
@@ -34,7 +61,7 @@ func _attach_card_listeners(card: Card) -> void:
 
 
 func _on_card_gui_input(event: InputEvent, card: Card) -> void:
-	if _initializing:
+	if _initializing or _game.is_won():
 		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
@@ -46,9 +73,6 @@ func _handle_double_click(card: Card) -> void:
 	var from := _resolve_source_zone(card)
 	if from == null:
 		return
-	# Try moving the card programmatically via a destination pile to keep
-	# addon state consistent with our pure layer.
-	# Try home cells first, then free cells.
 	for i in range(BoardModel.HOME_COUNT):
 		var to := ZoneRefModel.home(i)
 		if RuleJudgeModel.is_legal_single(_game.board(), from, to):
@@ -70,6 +94,8 @@ func _send_card_to_pile(card: Card, dest_pile: Pile) -> void:
 func can_drop_on_tableau(view: TableauPileView, cards: Array) -> bool:
 	if _initializing:
 		return true
+	if _game.is_won():
+		return false
 	if cards.is_empty():
 		return false
 	var from := _resolve_source_zone(cards[0])
@@ -78,8 +104,6 @@ func can_drop_on_tableau(view: TableauPileView, cards: Array) -> bool:
 	var to := ZoneRefModel.tableau(view.column_index)
 	if cards.size() == 1:
 		return RuleJudgeModel.is_legal_single(_game.board(), from, to)
-	# Multi-card: source must be tableau, run must be a valid descending run,
-	# and capacity must permit it.
 	if from.zone != BoardModel.Zone.TABLEAU:
 		return false
 	return CapacityModel.is_legal_multi_tableau(_game.board(), from.index, to, cards.size())
@@ -88,6 +112,8 @@ func can_drop_on_tableau(view: TableauPileView, cards: Array) -> bool:
 func can_drop_on_free(view: FreeCellView, cards: Array) -> bool:
 	if _initializing:
 		return true
+	if _game.is_won():
+		return false
 	if cards.size() != 1:
 		return false
 	var from := _resolve_source_zone(cards[0])
@@ -99,6 +125,8 @@ func can_drop_on_free(view: FreeCellView, cards: Array) -> bool:
 func can_drop_on_home(view: HomeCellView, cards: Array) -> bool:
 	if _initializing:
 		return true
+	if _game.is_won():
+		return false
 	if cards.size() != 1:
 		return false
 	var from := _resolve_source_zone(cards[0])
@@ -107,11 +135,6 @@ func can_drop_on_home(view: HomeCellView, cards: Array) -> bool:
 	return RuleJudgeModel.is_legal_single(_game.board(), from, ZoneRefModel.home(view.cell_index))
 
 
-# Called by pile views after their move_cards completes successfully.
-# Updates the pure-layer board to mirror what just happened in the addon view.
-#
-# `sources` is the list of source containers (one per card, in the same order
-# as `cards`); `dest` is the destination pile view; `cards` are the cards.
 func on_cards_moved(sources: Array, dest, cards: Array) -> void:
 	if _initializing or cards.is_empty():
 		return
@@ -123,18 +146,18 @@ func on_cards_moved(sources: Array, dest, cards: Array) -> void:
 		if from == null:
 			return
 		_game.try_move_single(from, dest_zone)
-		return
-	# Multi-card: all sources must be the same tableau column.
-	if dest_zone.zone != BoardModel.Zone.TABLEAU:
-		return
-	var first_src = sources[0]
-	if not (first_src is TableauPileView):
-		return
-	var from_col: int = (first_src as TableauPileView).column_index
-	_game.try_move_multi(from_col, dest_zone, cards.size())
+	else:
+		if dest_zone.zone != BoardModel.Zone.TABLEAU:
+			return
+		var first_src = sources[0]
+		if not (first_src is TableauPileView):
+			return
+		var from_col: int = (first_src as TableauPileView).column_index
+		_game.try_move_multi(from_col, dest_zone, cards.size())
 
 
-# Translates a card's current Godot-side container into a ZoneRef on the pure board.
+# ---- Helpers ----
+
 func _resolve_source_zone(card: Card) -> ZoneRefModel:
 	return _zone_of_view(card.card_container)
 
@@ -147,6 +170,10 @@ func _zone_of_view(view) -> ZoneRefModel:
 	if view is HomeCellView:
 		return ZoneRefModel.home((view as HomeCellView).cell_index)
 	return null
+
+
+func _tableau_pile(col: int) -> Pile:
+	return $CardManager/Tableau.get_node("Tableau%d" % col) as Pile
 
 
 func _home_pile_view(idx: int) -> Pile:
