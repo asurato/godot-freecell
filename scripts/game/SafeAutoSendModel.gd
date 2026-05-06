@@ -1,23 +1,21 @@
 class_name SafeAutoSendModel
 extends RefCounted
 
-# Safe auto-send: identifies a single top card (tableau or freecell) that
-# can be sent to a home cell without ever being needed again to build a
-# tableau run.
+# 安全な自動送り: タブローの組み立てに今後必要となる可能性が一切ない
+# 最下段カード（タブロー or フリーセル）を 1 枚特定する。
 #
-# Rule: a card of rank R is safe to send when, for every opposite-color
-# suit, the card of rank R-1 is already on home (i.e. nothing on the
-# tableau will ever need this card to be placed atop). Aces and 2s are
-# always safe.
+# ルール: ランク R のカードを送って安全なのは、両方の対色スートについて
+# ランク R-1 が既にホームに上がっているとき（タブロー上のどのカードも
+# このカードの上に積む必要がなくなる）。A と 2 は常に安全。
 #
-# This is the standard Microsoft FreeCell auto-send rule.
+# これは標準的な Microsoft フリーセルの自動送りルール。
 
 
-# Find one safe move on `board`. Returns a MoveModel-like spec
-# {from: ZoneRefModel, to: ZoneRefModel, card: CardModel} or null if
-# no safe move exists.
+# `board` 上で安全な手を 1 つ探す。MoveModel 相当の辞書
+# {from: ZoneRefModel, to: ZoneRefModel, card: CardModel} を返す。
+# 安全な手が無ければ空辞書を返す。
 static func find_one(board: BoardModel) -> Dictionary:
-	# Tableaux first, then free cells. Order is irrelevant for safety.
+	# まずタブロー、次にフリーセルを探索する。安全性の判断に順序は影響しない。
 	for col in range(BoardModel.TABLEAU_COUNT):
 		if board.tableau_is_empty(col):
 			continue
@@ -43,8 +41,8 @@ static func find_one(board: BoardModel) -> Dictionary:
 	return {}
 
 
-# Return the home index where `card` can legally and safely be placed,
-# or -1 if either the move is illegal or unsafe.
+# `card` を合法かつ安全に置けるホームセルのインデックスを返す。
+# 移動が違法あるいは安全でない場合は -1。
 static func _safe_home_target(board: BoardModel, card: CardModel) -> int:
 	var home_idx := _legal_home_target(board, card)
 	if home_idx < 0:
@@ -66,13 +64,12 @@ static func _legal_home_target(board: BoardModel, card: CardModel) -> int:
 	return -1
 
 
-# A card is safe to auto-send when no card of opposite color and rank
-# exactly one less can still be on the tableau or in a free cell waiting
-# to be placed on it. Equivalently, both opposite-color (rank-1) cards
-# must already be on home cells.
+# カードが自動送りに安全なのは、その上に積み得る「色違いでランクが 1 小さいカード」が
+# タブローやフリーセルに残っていないとき。すなわち両方の対色スートの (rank-1) のカードが
+# 既にホームセルへ上がっている必要がある。
 #
-# Aces and 2s are always safe (nothing legally stacks on them in tableau,
-# or only an Ace which is itself always safe).
+# A と 2 は常に安全（タブロー上で合法的に積めるカードが存在しないか、
+# あるとしても A だけで A 自身も常に安全であるため）。
 static func _is_safe(board: BoardModel, card: CardModel) -> bool:
 	if card.rank <= 2:
 		return true
@@ -84,7 +81,7 @@ static func _is_safe(board: BoardModel, card: CardModel) -> bool:
 
 
 static func _opposite_color_suits(suit: int) -> Array:
-	# Black = SPADES, CLUBS. Red = HEARTS, DIAMONDS.
+	# 黒 = SPADES, CLUBS。赤 = HEARTS, DIAMONDS。
 	match suit:
 		CardModel.Suit.SPADES, CardModel.Suit.CLUBS:
 			return [CardModel.Suit.HEARTS, CardModel.Suit.DIAMONDS]
@@ -93,7 +90,7 @@ static func _opposite_color_suits(suit: int) -> Array:
 	return []
 
 
-# True if any home cell of `suit` has been filled to at least `min_rank`.
+# `suit` のホームセルが少なくとも `min_rank` まで積み上がっていれば true。
 static func _home_has_at_least(board: BoardModel, suit: int, min_rank: int) -> bool:
 	for i in range(BoardModel.HOME_COUNT):
 		if board.home_is_empty(i):

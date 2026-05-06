@@ -2,8 +2,8 @@ class_name WinModel
 extends RefCounted
 
 
-# Returns true when all four home cells contain a King on top
-# (i.e. all 13 cards of each suit have been moved home).
+# 4 つのホームセルすべてで一番上が K になっているとき true を返す
+# （つまり各スートの 13 枚がすべてホームへ送られている状態）。
 static func is_won(board: BoardModel) -> bool:
 	for i in range(BoardModel.HOME_COUNT):
 		if board.home_is_empty(i):

@@ -2,50 +2,48 @@ class_name AutoCompleteModel
 extends RefCounted
 
 
-# Returns true if every remaining card on the board can be sent to a home
-# cell in some order — specifically, when:
-#   - every non-empty tableau column's top card is the next-rank card of the
-#     home cell with that suit, OR
-#   - every free-cell card likewise has a home cell ready to accept it
-# in such a way that all 52 cards reach home with no further player decisions.
+# 盤面に残っているすべてのカードを、なんらかの順序でホームセルへ送り切れるとき true を返す。
+# 具体的には:
+#   - 空でない各タブロー列の最下段カードが、対応スートのホームセルの次ランクである、または
+#   - 各フリーセルのカードについても同様にホームが受け入れられる状態であり、
+# プレイヤーの追加判断なしで 52 枚すべてがホームへ到達できる場合。
 #
-# Practical sufficient condition (per spec §3.5): the entire remaining state
-# can be drained by repeatedly sending the lowest-rank acceptable top.
+# 実用的な十分条件（仕様 §3.5）: 残った状態を、受け入れ可能な最も低いランクの最下段カードを
+# 繰り返し送ることで完全に流し切れる。
 static func is_eligible(board: BoardModel) -> bool:
-	# Trivial: already won.
+	# 既に勝利済みなら計画する対象がない。
 	if WinModel.is_won(board):
-		return false  # already done — nothing to plan
-	# Eligibility = the planner can produce a sequence that ends in a win.
-	# We compute the plan; if non-empty and reaches a won state, eligible.
+		return false  # 既に完了している — 計画するものがない
+	# 計画器が勝利に至る系列を生成できることが資格条件。
+	# まず計画を計算し、空でなく勝利状態に到達するなら資格ありと判定する。
 	var plan := plan(board)
 	if plan.is_empty():
 		return false
-	# Verify by applying on a clone.
+	# クローン上で適用して検証する。
 	var clone := board.clone()
 	for move_spec in plan:
 		MoverModel.apply_single(clone, move_spec.from, move_spec.to)
 	return WinModel.is_won(clone)
 
 
-# Generates an ordered list of single-card moves that, when applied to
-# `board`, will fill all home cells. Returns an empty array if no such
-# sequence exists.
+# `board` に適用するとすべてのホームセルを埋められる、単発移動の順序付きリストを生成する。
+# そのような系列が存在しない場合は空配列を返す。
 #
-# Each entry is a MoveModel-like dict-of-refs: { card, from, to }.
-# We use plain MoveModel objects so the result can be applied directly
-# via MoverModel.apply_single(board, m.from, m.to).
+# 各要素は MoveModel と同形式（{ card, from, to }）で、結果は
+# MoveModel オブジェクトとして返すため MoverModel.apply_single(board, m.from, m.to)
+# にそのまま渡して適用できる。
 static func plan(board: BoardModel) -> Array:
 	var work := board.clone()
 	var moves: Array = []
 
-	# Repeatedly find any top card (tableau or freecell) that can legally
-	# be sent home; if at any pass we find none, halt.
-	var safety := 200  # absolute upper bound on iterations
+	# 合法的にホームへ送れる最下段カード（タブロー or フリーセル）を繰り返し探し、
+	# 1 周しても見つからなければ停止する。
+	var safety := 200  # 反復回数の絶対的な上限
 	while not WinModel.is_won(work) and safety > 0:
 		safety -= 1
 		var found := false
 
-		# Try tableaux.
+		# タブローを試す。
 		for col in range(BoardModel.TABLEAU_COUNT):
 			if work.tableau_is_empty(col):
 				continue
@@ -60,7 +58,7 @@ static func plan(board: BoardModel) -> Array:
 		if found:
 			continue
 
-		# Try free cells.
+		# フリーセルを試す。
 		for idx in range(BoardModel.FREE_COUNT):
 			if work.free_is_empty(idx):
 				continue
@@ -73,7 +71,7 @@ static func plan(board: BoardModel) -> Array:
 				break
 
 		if not found:
-			# Stuck: cannot finish.
+			# 行き詰まり: 完了できない。
 			return []
 
 	if WinModel.is_won(work):
@@ -81,7 +79,7 @@ static func plan(board: BoardModel) -> Array:
 	return []
 
 
-# Finds a home cell index where `card` can legally be placed, or -1 if none.
+# `card` を合法的に置けるホームセルのインデックスを返す。なければ -1。
 static func _find_home_target(board: BoardModel, card: CardModel) -> int:
 	for i in range(BoardModel.HOME_COUNT):
 		if board.home_is_empty(i):

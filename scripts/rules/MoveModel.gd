@@ -1,7 +1,7 @@
 class_name MoveModel
 extends RefCounted
 
-# Records a single-card movement that has been (or will be) applied to a board.
+# 盤面に適用された（または適用される予定の）1 枚カードの移動を記録する。
 var card: CardModel
 var from: ZoneRefModel
 var to: ZoneRefModel

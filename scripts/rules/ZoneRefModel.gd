@@ -1,7 +1,7 @@
 class_name ZoneRefModel
 extends RefCounted
 
-var zone: int  # BoardModel.Zone
+var zone: int  # BoardModel.Zone の値
 var index: int
 
 

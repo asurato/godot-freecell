@@ -6,28 +6,28 @@ var moves: int = 0
 var _running: bool = false
 
 
-# Reset to a fresh game state.
+# 新規ゲームの状態に初期化する。
 func reset() -> void:
 	elapsed_seconds = 0.0
 	moves = 0
 	_running = false
 
 
-# Advance the timer. No-op when not running.
+# タイマーを進める。停止中は何もしない。
 func tick(delta: float) -> void:
 	if _running:
 		elapsed_seconds += delta
 
 
-# Record one user-level move. The timer starts on the first call.
-# Aborted by spec: undo never decrements moves.
+# ユーザー 1 アクションとして 1 手記録する。タイマーは最初の呼び出しで起動する。
+# 仕様上、アンドゥで手数が減ることはない。
 func record_move() -> void:
 	moves += 1
 	if not _running:
 		_running = true
 
 
-# Stop the timer (e.g. on win). Idempotent.
+# タイマーを停止する（勝利時など）。冪等。
 func stop() -> void:
 	_running = false
 
@@ -36,7 +36,7 @@ func is_running() -> bool:
 	return _running
 
 
-# Format elapsed time as MM:SS, or H:MM:SS once it crosses an hour.
+# 経過時間を MM:SS 形式で整形する。1 時間を超えたら H:MM:SS 形式にする。
 func format_elapsed() -> String:
 	var total := int(elapsed_seconds)
 	var hours := total / 3600

@@ -24,7 +24,7 @@ func _init() -> void:
 		_home[i] = []
 
 
-# ---- Tableau ----
+# ---- タブロー ----
 
 func tableau_size(col: int) -> int:
 	return (_tableau[col] as Array).size()
@@ -55,11 +55,11 @@ func tableau_pop(col: int) -> CardModel:
 
 
 func tableau_column(col: int) -> Array:
-	# Returns a shallow copy to discourage external mutation.
+	# 外部からの変更を避けるためシャローコピーを返す。
 	return (_tableau[col] as Array).duplicate()
 
 
-# ---- Free cells ----
+# ---- フリーセル ----
 
 func free_is_empty(idx: int) -> bool:
 	return _free[idx] == null
@@ -85,7 +85,7 @@ func free_empty_count() -> int:
 	return n
 
 
-# ---- Home cells ----
+# ---- ホームセル ----
 
 func home_is_empty(idx: int) -> bool:
 	return (_home[idx] as Array).is_empty()
@@ -110,7 +110,7 @@ func home_pop(idx: int) -> CardModel:
 	return (_home[idx] as Array).pop_back()
 
 
-# ---- Whole board ----
+# ---- 盤面全体 ----
 
 func tableau_empty_count() -> int:
 	var n := 0

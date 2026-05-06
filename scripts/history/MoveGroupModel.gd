@@ -1,8 +1,8 @@
 class_name MoveGroupModel
 extends RefCounted
 
-# A group of MoveModel instances representing one user-level action.
-# Atomic moves are applied in order; undo applies them in reverse order.
+# ユーザーの 1 アクションを表す MoveModel の集合。
+# 個々の単発移動は順番に適用され、アンドゥ時は逆順に適用される。
 var moves: Array = []
 
 

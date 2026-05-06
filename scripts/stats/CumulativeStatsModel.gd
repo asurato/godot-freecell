@@ -14,9 +14,9 @@ func record_loss() -> void:
 	played += 1
 
 
-# Returns formatted win-rate string per spec §4.5:
-#  - "-" when played == 0
-#  - one decimal place percentage otherwise (e.g. "73.5%")
+# 仕様 §4.5 に従い、勝率を文字列で整形して返す:
+#  - played == 0 のときは "-"
+#  - それ以外は小数 1 桁のパーセント表記（例: "73.5%"）
 func format_win_rate() -> String:
 	if played <= 0:
 		return "-"

@@ -6,8 +6,8 @@ var _history: HistoryModel
 var _session: SessionStatsModel
 var _cumulative: CumulativeStatsModel
 var _seed: int = 0
-var _won: bool = false  # whether current game has reached a winning state
-var _counted: bool = false  # whether current game has been counted in cumulative stats
+var _won: bool = false  # 現在のゲームが勝利状態に到達したか
+var _counted: bool = false  # 現在のゲームが通算統計にカウント済みか
 
 
 func _init(cumulative: CumulativeStatsModel = null) -> void:
@@ -20,7 +20,7 @@ func _init(cumulative: CumulativeStatsModel = null) -> void:
 	_board = BoardModel.new()
 
 
-# ---- Game lifecycle ----
+# ---- ゲームライフサイクル ----
 
 func new_game(seed: int) -> void:
 	_finalize_unfinished_game()
@@ -36,8 +36,8 @@ func restart() -> void:
 	new_game(_seed)
 
 
-# Counts an in-progress game as a loss in cumulative stats, if one was started
-# (>=1 move recorded) and not yet counted (won or already finalized).
+# 進行中のゲームを敗北として通算統計に加算する。
+# 1 手以上記録済みかつ未カウント（勝利済みや確定済みでない）の場合のみ加算する。
 func _finalize_unfinished_game() -> void:
 	if _counted:
 		return
@@ -47,7 +47,7 @@ func _finalize_unfinished_game() -> void:
 	_counted = true
 
 
-# ---- Read-only accessors ----
+# ---- 読み取り専用アクセサ ----
 
 func board() -> BoardModel:
 	return _board
@@ -77,9 +77,9 @@ func can_redo() -> bool:
 	return _history.can_redo() and not _won
 
 
-# ---- User commands ----
+# ---- ユーザーコマンド ----
 
-# Try a single-card move. Returns true on success.
+# 1 枚カードの移動を試みる。成功すれば true を返す。
 func try_move_single(from: ZoneRefModel, to: ZoneRefModel) -> bool:
 	if _won:
 		return false
@@ -92,8 +92,8 @@ func try_move_single(from: ZoneRefModel, to: ZoneRefModel) -> bool:
 	return true
 
 
-# Try a multi-card tableau-to-tableau move of the bottom-most `count` cards
-# from `from_col` to `dest`. Returns true on success.
+# `from_col` の末尾 `count` 枚を `dest` へ動かす、タブロー間の複数枚移動を試みる。
+# 成功すれば true を返す。
 func try_move_multi(from_col: int, dest: ZoneRefModel, count: int) -> bool:
 	if _won:
 		return false
@@ -106,16 +106,16 @@ func try_move_multi(from_col: int, dest: ZoneRefModel, count: int) -> bool:
 	return true
 
 
-# Double-click handling: try home first, then freecell, on the top card of `from`.
-# Returns true on success.
+# ダブルクリック処理: `from` の最下段カードについて、まずホーム、続いてフリーセルへの移動を試みる。
+# 成功すれば true を返す。
 func try_double_click(from: ZoneRefModel) -> bool:
 	if _won:
 		return false
-	# Try each home cell index.
+	# 各ホームセルのインデックスを試す。
 	for i in range(BoardModel.HOME_COUNT):
 		if RuleJudgeModel.is_legal_single(_board, from, ZoneRefModel.home(i)):
 			return try_move_single(from, ZoneRefModel.home(i))
-	# Then try free cells (only meaningful if source is tableau).
+	# 次にフリーセルを試す（移動元がタブローのときのみ意味がある）。
 	if from.zone == BoardModel.Zone.TABLEAU:
 		for i in range(BoardModel.FREE_COUNT):
 			if _board.free_is_empty(i):
@@ -127,9 +127,8 @@ func undo() -> bool:
 	return undo_group() != null
 
 
-# Performs the undo and returns the reverted MoveGroupModel (or null if none).
-# Exposed so the view layer can animate only the affected cards instead of
-# re-rendering the entire board.
+# アンドゥを実行し、巻き戻した MoveGroupModel を返す（無ければ null）。
+# ビュー層が盤面全体を再描画せず、影響を受けたカードだけをアニメーションさせられるよう公開している。
 func undo_group() -> MoveGroupModel:
 	if not can_undo():
 		return null
@@ -140,12 +139,12 @@ func redo() -> bool:
 	return redo_group() != null
 
 
-# Performs the redo and returns the reapplied MoveGroupModel (or null if none).
+# リドゥを実行し、再適用した MoveGroupModel を返す（無ければ null）。
 func redo_group() -> MoveGroupModel:
 	if not can_redo():
 		return null
 	var group := _history.redo(_board)
-	# Redo can re-trigger a win.
+	# リドゥで再び勝利状態に至ることがある。
 	_check_win_after_move()
 	return group
 
@@ -154,15 +153,14 @@ func tick(delta: float) -> void:
 	_session.tick(delta)
 
 
-# Send all cards that are safe to auto-send to home cells, repeatedly,
-# until no more safe moves exist. Each card sent counts as one move and
-# is recorded as its own history group, so undo backs them off one at a
-# time. Returns the number of cards sent.
+# 安全に自動送りできるカードを、もう送れなくなるまで繰り返してホームセルへ送る。
+# 送られたカードは 1 枚ごとに 1 手としてカウントされ、それぞれを独立した履歴グループ
+# として記録する（アンドゥは 1 枚ずつ巻き戻す）。送ったカード枚数を返す。
 func auto_send_safe_until_done() -> int:
 	if _won:
 		return 0
 	var sent := 0
-	var safety := 60  # at most 52 cards can ever be sent
+	var safety := 60  # 送れるのはどんなに多くても 52 枚
 	while safety > 0:
 		safety -= 1
 		var spec := SafeAutoSendModel.find_one(_board)
@@ -178,8 +176,8 @@ func auto_send_safe_until_done() -> int:
 	return sent
 
 
-# Returns the planned single-card moves for auto-complete, or empty array.
-# Application is the caller's responsibility (so it can be visualized).
+# オートコンプリート用の単発移動計画を返す。資格を満たさなければ空配列。
+# 実際に適用するかは呼び出し側の責任（視覚化のため呼び出し側に任せている）。
 func auto_complete_plan() -> Array:
 	if _won:
 		return []
@@ -188,20 +186,20 @@ func auto_complete_plan() -> Array:
 	return AutoCompleteModel.plan(_board)
 
 
-# Applies an entire auto-complete plan in one MoveGroup. Returns the count of
-# moves applied (0 if not eligible).
+# オートコンプリート計画全体を 1 つの MoveGroup として適用する。適用した移動数を返す
+# （資格を満たさなければ 0）。
 func apply_auto_complete() -> int:
 	var plan := auto_complete_plan()
 	if plan.is_empty():
 		return 0
-	# The plan was generated from a clone, but the actual moves are the same
-	# sequence. Apply on the live board fresh.
+	# 計画はクローン上で生成したものだが、実際の移動列は同一なので、ライブ盤面に対して
+	# 改めて適用する。
 	var applied: Array = []
 	for m in plan:
 		var move := MoverModel.apply_single(_board, m.from, m.to)
 		applied.append(move)
 	_history.push(MoveGroupModel.new(applied))
-	_session.record_move()  # one user-action
+	_session.record_move()  # ユーザー 1 アクションとして記録
 	_check_win_after_move()
 	return applied.size()
 

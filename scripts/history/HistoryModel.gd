@@ -20,21 +20,21 @@ func can_redo() -> bool:
 	return not _redo_stack.is_empty()
 
 
-# Reverts the last pushed group on `board`. Pushes that group onto the redo
-# stack. Returns the group reverted, or null if there's nothing to undo.
+# 直近に push されたグループを `board` 上で巻き戻す。そのグループは redo スタックへ積む。
+# 巻き戻したグループを返す。何も戻すものがなければ null を返す。
 func undo(board: BoardModel) -> MoveGroupModel:
 	if _undo_stack.is_empty():
 		return null
 	var group: MoveGroupModel = _undo_stack.pop_back()
-	# Revert moves in reverse order.
+	# 各単発移動を逆順に巻き戻す。
 	for i in range(group.moves.size() - 1, -1, -1):
 		MoverModel.revert_single(board, group.moves[i])
 	_redo_stack.append(group)
 	return group
 
 
-# Re-applies the last undone group on `board`. Pushes it back onto the undo
-# stack. Returns the group reapplied, or null if there's nothing to redo.
+# 直近にアンドゥしたグループを `board` 上で再適用する。そのグループは undo スタックへ戻す。
+# 再適用したグループを返す。何もやり直すものがなければ null を返す。
 func redo(board: BoardModel) -> MoveGroupModel:
 	if _redo_stack.is_empty():
 		return null
