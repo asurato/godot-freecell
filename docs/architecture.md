@@ -17,22 +17,22 @@
 
 純粋ロジック層に属するスクリプトは、以下の制約をすべて満たさなければならない。
 
-- 継承元は `RefCounted`、または `Object`、または継承無しに限る
+- 継承元は `RefCounted`、`Resource`、または `Object`、または継承無しに限る
+  - 自前で `extends Resource` した独自データ定義は許可する（盤面・カード等の値オブジェクトを Resource として保存・編集することを想定）
 - 以下のGodot APIを **直接** 使用してはならない:
   - `Node` 系すべて（`Node`, `Node2D`, `Control`, `CanvasItem` ほか派生すべて）
-  - `Resource` 系すべて（`Resource`, `PackedScene`, `Texture2D`, `Material` ほか）
+  - Godot 組み込みの `Resource` 派生クラス（`PackedScene`, `Texture2D`, `Material`, `AudioStream`, `Shader`, `Mesh`, `Animation` など、シーン・描画・音声・アセットに紐づくもの）。`Resource` 自体および自前で `extends Resource` した独自データ定義は除く
   - シーン関連（`load("res://...")`, `preload`, `change_scene_to_*`, `get_tree`）
-  - シグナル送受信（`signal` 宣言、`emit_signal`、`connect`）※1
   - 入力（`Input`, `InputEvent` ほか）
   - 描画・ジオメトリ型（`Vector2`, `Vector3`, `Rect2`, `Color`, `Transform2D` ほか）
   - タイマー・フレーム処理（`_process`, `_physics_process`, `Timer`, `Engine.get_frames_*`）
   - ファイルIO（`FileAccess`, `DirAccess`, `ConfigFile`, `user://` パス参照）
   - OS・環境（`OS`, `ProjectSettings`, `Engine` の状態取得）
-  - 乱数の暗黙生成（`randi()` 等のグローバル乱数）。乱数が必要なら、種を引数で受け取り `RandomNumberGenerator` のシード固定インスタンスを内部で使う ※2
+  - 乱数の暗黙生成（`randi()` 等のグローバル乱数）。乱数が必要なら、種を引数で受け取り `RandomNumberGenerator` のシード固定インスタンスを内部で使う ※1
+- シグナル（`signal` 宣言、`emit_signal`、`connect`）は使用してよい。状態変化を呼び出し元へ伝える手段として、戻り値・`Callable` 引数と並んで選択可能。
 - 外部の純粋ロジック層スクリプトのみを参照してよい。Godot層（§1.2）のスクリプトを参照してはならない（依存方向は Godot層 → 純粋層 の一方向）
 
-※1 シグナルを完全に禁じる。状態変化を呼び出し元へ伝える必要がある場合は、戻り値・コールバック関数の引数渡し・`Callable` を引数で受け取る、のいずれかを用いる。
-※2 シャッフルの再現性を担保するため、シードはゲーム生成時に外部から与える。
+※1 シャッフルの再現性を担保するため、シードはゲーム生成時に外部から与える。
 
 #### このレイヤに置くもの（責務カテゴリ）
 
