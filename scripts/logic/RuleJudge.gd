@@ -8,7 +8,7 @@ static func is_legal_single(board: BoardResource, from: ZoneRefResource, to: Zon
 	if from.zone == ZoneRefResource.Zone.HOME:
 		return false
 
-	var card: CardResource = _get_card(board, from)
+	var card: CardResource = BoardOps.get_card(board, from)
 	if card == null:
 		return false
 
@@ -33,15 +33,31 @@ static func home_index_for(board: BoardResource, card: CardResource) -> int:
 				return i
 	return -1
 
-static func _get_card(board: BoardResource, ref: ZoneRefResource) -> CardResource:
-	match ref.zone:
-		ZoneRefResource.Zone.TABLEAU:
-			return BoardOps.tableau_top(board, ref.index)
-		ZoneRefResource.Zone.FREE:
-			return BoardOps.free_get(board, ref.index)
-		ZoneRefResource.Zone.HOME:
-			return BoardOps.home_top(board, ref.index)
+## count 枚の移動が合法かどうかを返す。1枚なら is_legal_single、複数枚なら CapacityRule に委譲。
+static func is_legal_move(board: BoardResource, from: ZoneRefResource, to: ZoneRefResource, count: int) -> bool:
+	if count == 1:
+		return is_legal_single(board, from, to)
+	if from.zone != ZoneRefResource.Zone.TABLEAU:
+		return false
+	return CapacityRule.is_legal_multi(board, from.index, to, count)
+
+## ダブルクリック時の自動移動先を返す。HOME → FREE の順で探し、なければ null。
+static func find_double_click_target(board: BoardResource, card: CardResource) -> ZoneRefResource:
+	if card == null:
+		return null
+	var home_idx := home_index_for(board, card)
+	if home_idx >= 0:
+		return _make_zone(ZoneRefResource.Zone.HOME, home_idx)
+	for i in BoardResource.FREE_COUNT:
+		if BoardOps.free_is_empty(board, i):
+			return _make_zone(ZoneRefResource.Zone.FREE, i)
 	return null
+
+static func _make_zone(zone: int, index: int) -> ZoneRefResource:
+	var ref := ZoneRefResource.new()
+	ref.zone = zone
+	ref.index = index
+	return ref
 
 static func _can_place_on_tableau(board: BoardResource, card: CardResource, col: int) -> bool:
 	var top: CardResource = BoardOps.tableau_top(board, col)

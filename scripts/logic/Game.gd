@@ -1,16 +1,13 @@
+## ゲーム全体のファサード。Godot 層が触る唯一の窓口。
 class_name Game
 extends RefCounted
 
-# ゲーム全体のファサード。Godot 層が触る唯一の窓口。
-# 仕様 §3.2 の操作一覧に対応するメソッドのみを公開する。
-# 実際のシナリオは scripts/logic/usecases/ 以下の各ユースケースへ委譲する。
-
-# ---- データ Resource ----
 var board: BoardResource
 var session: SessionStatsResource
 var cumulative: CumulativeStatsResource
 var history: HistoryResource
-var seed: int = 0
+var _seed: int = 0
+var _won: bool = false
 
 
 func _init(p_cumulative: CumulativeStatsResource = null) -> void:
@@ -25,56 +22,79 @@ func _init(p_cumulative: CumulativeStatsResource = null) -> void:
 
 # ---- ライフサイクル ----
 
+## シードを指定して新しいゲームを開始する。
 func new_game(p_seed: int) -> void:
-	# NewGameUsecase.execute(self, p_seed)
-	pass
+	_seed = p_seed
+	board = Dealer.deal(p_seed)
+	history.undo_stack.clear()
+	history.redo_stack.clear()
+	_won = false
 
 
+## 同じシードでゲームをやり直す。
 func restart() -> void:
-	new_game(seed)
+	new_game(_seed)
 
 
 # ---- ユーザー操作 ----
 
-func try_move(from: ZoneRefResource, to: ZoneRefResource, count: int = 1) -> Array[MoveResource]:
-	# return MoveUsecase.execute(self, from, to, count)
-	return []
+## from から to へ count 枚移動が合法かどうかを返す。盤面は変更しない。
+func can_move(from: ZoneRefResource, to: ZoneRefResource, count: int = 1) -> bool:
+	return not _won and RuleJudge.is_legal_move(board, from, to, count)
 
 
-func try_double_click(from: ZoneRefResource) -> Array[MoveResource]:
-	# return DoubleClickUsecase.execute(self, from)
-	return []
+## from から to へ count 枚移動を適用し MoveResource の配列を返す。不正なら空配列。
+func move(from: ZoneRefResource, to: ZoneRefResource, count: int = 1) -> Array[MoveResource]:
+	if not can_move(from, to, count):
+		return []
+	var moves := Mover.apply_move(board, from, to, count)
+	history.undo_stack.append(moves)
+	history.redo_stack.clear()
+	_won = WinJudge.is_won(board)
+	return moves
 
 
+## from のカードをダブルクリックしたときの自動移動を適用し MoveResource の配列を返す。
+## 移動先の探索は RuleJudge に委譲する。成功したら MoveResource の配列を返す。
+func double_click(from: ZoneRefResource) -> Array[MoveResource]:
+	if _won:
+		return []
+	var card := BoardOps.get_card(board, from)
+	var to := RuleJudge.find_double_click_target(board, card)
+	if to == null:
+		return []
+	return move(from, to)
+
+
+## undo は HistoryOps 実装後に有効化する。
 func undo() -> Array[MoveResource]:
-	# return UndoUsecase.execute(self)
 	return []
 
 
+## redo は HistoryOps 実装後に有効化する。
 func redo() -> Array[MoveResource]:
-	# return RedoUsecase.execute(self)
 	return []
 
 
-# ---- 状態問い合わせ（ボタン活性制御用） ----
+# ---- 状態問い合わせ ----
 
+## 全ホームセルの最上段がKINGなら勝利。
 func is_won() -> bool:
-	# return WinLogic.is_won(board)
-	return false
+	return _won
 
 
+## undo スタックに積みがあり、かつ未勝利なら true。
 func can_undo() -> bool:
-	# return not history.undo_stack.is_empty() and not is_won()
-	return false
+	return not history.undo_stack.is_empty() and not _won
 
 
+## redo スタックに積みがあり、かつ未勝利なら true。
 func can_redo() -> bool:
-	# return not history.redo_stack.is_empty() and not is_won()
-	return false
+	return not history.redo_stack.is_empty() and not _won
 
 
 # ---- フレーム駆動 ----
 
-func tick(delta: float) -> void:
-	# SessionStatsService.tick(session, delta)
+## tick は SessionStatsOps 実装後に有効化する。
+func tick(_delta: float) -> void:
 	pass

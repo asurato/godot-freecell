@@ -120,3 +120,16 @@ static func home_is_empty(board: BoardResource, index: int) -> bool:
 ## 指定インデックスのホームセルのカード枚数を返す。
 static func home_size(board: BoardResource, index: int) -> int:
 	return board.home[index].size()
+
+# ---- 汎用参照 ----
+
+## ZoneRefResource が指すゾーンの最上段カードを返す。空または無効なら null。
+static func get_card(board: BoardResource, ref: ZoneRefResource) -> CardResource:
+	match ref.zone:
+		ZoneRefResource.Zone.TABLEAU:
+			return tableau_top(board, ref.index)
+		ZoneRefResource.Zone.FREE:
+			return free_get(board, ref.index)
+		ZoneRefResource.Zone.HOME:
+			return home_top(board, ref.index)
+	return null
