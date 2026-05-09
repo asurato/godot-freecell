@@ -63,12 +63,12 @@ scripts/logic/DealerTest.gd   ✅ テスト済み（9件パス）
 実装内容:
 - `deal(game_seed: int) -> BoardResource` — 52枚をシードでシャッフルし8列に配る（左4列7枚、右4列6枚）
 
-### 1-4 RuleJudge.gd
+### 1-4 RuleJudge.gd ✅
 合法手判定。BoardResourceを読み取るのみ（変更しない）。
 
 ```
-scripts/logic/RuleJudge.gd
-scripts/logic/RuleJudgeTest.gd
+scripts/logic/RuleJudge.gd        ✅ 全メソッド実装済み
+scripts/logic/RuleJudgeTest.gd   ✅ テスト済み（18件パス）
 ```
 
 実装内容:
