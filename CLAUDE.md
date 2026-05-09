@@ -22,6 +22,22 @@ static func tableau_top(board: BoardResource, col: int) -> CardResource:
     ...
 ```
 
+## クラス継承規約
+
+静的メソッドしか持たないクラスは `extends` を書かない。
+
+```gdscript
+## 合法手判定をまとめた静的メソッド集。
+class_name RuleJudge
+
+static func is_legal_single(...) -> bool:
+    ...
+```
+
+インスタンス化しないため `extends RefCounted` は不要で、継承は誤解を招く。
+
+## コメント規約
+
 書かなくてよいコメント:
 
 - メソッド名やシグネチャから自明な内容（`## size を返す` など）

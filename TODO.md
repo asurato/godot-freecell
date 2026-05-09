@@ -79,12 +79,12 @@ scripts/logic/RuleJudgeTest.gd   ✅ テスト済み（18件パス）
   - HOME→*: 常に false（戻せない仕様）
 - `home_index_for(board, card: CardResource) -> int` — 置けるホームセルインデックス（なければ -1）
 
-### 1-5 CapacityRule.gd
+### 1-5 CapacityRule.gd ✅
 複数枚移動の枚数上限計算と合法判定。
 
 ```
-scripts/logic/CapacityRule.gd
-scripts/logic/CapacityRuleTest.gd
+scripts/logic/CapacityRule.gd        ✅ 全メソッド実装済み
+scripts/logic/CapacityRuleTest.gd   ✅ テスト済み（15件パス）
 ```
 
 実装内容:
