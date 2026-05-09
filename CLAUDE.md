@@ -1,5 +1,11 @@
 # フリーセル — Claude Code 作業ガイド
 
+## 作業を始める前にすること
+
+- docs以下の文書を読み込む
+- @TODO.mdを読み込む
+
+
 ## コメント規約
 
 GDScript のコメントは `##`（ドキュメントコメント）を使う。
@@ -17,6 +23,7 @@ static func tableau_top(board: BoardResource, col: int) -> CardResource:
 ```
 
 書かなくてよいコメント:
+
 - メソッド名やシグネチャから自明な内容（`## size を返す` など）
 - 実装の手順説明（WHY でなく WHAT の説明）
 - タスク・PR・修正理由への言及（コミットメッセージに書く）
