@@ -28,12 +28,12 @@ scripts/
 
 ## フェーズ1: 純粋ロジック層
 
-### 1-1 CardLogic.gd
+### 1-1 CardUtil.gd
 カード値に関するユーティリティ。
 
 ```
-scripts/logic/CardLogic.gd
-scripts/logic/CardLogicTest.gd
+scripts/logic/CardUtil.gd
+scripts/logic/CardUtilTest.gd
 ```
 
 実装内容:
@@ -46,12 +46,12 @@ scripts/logic/CardLogicTest.gd
 - `to_key(card: CardResource) -> String` — CardResource同士の同一性比較用キー
 - `full_deck() -> Array[CardResource]` — 52枚のCardResource配列を返す
 
-### 1-2 BoardLogic.gd
+### 1-2 BoardOps.gd
 BoardResource の読み書き操作。
 
 ```
-scripts/logic/BoardLogic.gd
-scripts/logic/BoardLogicTest.gd
+scripts/logic/BoardOps.gd
+scripts/logic/BoardOpsTest.gd
 ```
 
 実装内容:
@@ -61,12 +61,12 @@ scripts/logic/BoardLogicTest.gd
 - `clone(board) -> BoardResource` — ディープコピー
 - `init_empty(board: BoardResource)` — 全列・全枠を初期化（配列を正しいサイズでセットアップ）
 
-### 1-3 DealerLogic.gd
+### 1-3 Dealer.gd
 シードからBoardResourceを生成する。
 
 ```
-scripts/logic/DealerLogic.gd
-scripts/logic/DealerLogicTest.gd
+scripts/logic/Dealer.gd
+scripts/logic/DealerTest.gd
 ```
 
 実装内容:
@@ -88,12 +88,12 @@ scripts/logic/RuleJudgeTest.gd
   - HOME→*: 常に false（戻せない仕様）
 - `home_index_for(board, card: CardResource) -> int` — 置けるホームセルインデックス（なければ -1）
 
-### 1-5 CapacityCalc.gd
+### 1-5 CapacityRule.gd
 複数枚移動の枚数上限計算と合法判定。
 
 ```
-scripts/logic/CapacityCalc.gd
-scripts/logic/CapacityCalcTest.gd
+scripts/logic/CapacityRule.gd
+scripts/logic/CapacityRuleTest.gd
 ```
 
 実装内容:
@@ -156,12 +156,12 @@ scripts/logic/SafeAutoSendTest.gd
   - ランクN(≥3)は両対色スートのN-1がホームに上がっているときのみ
 - `run_until_done(board, history, session) -> int` — 送れなくなるまで繰り返し、送った枚数を返す
 
-### 1-10 SessionStats.gd
+### 1-10 SessionStatsOps.gd
 SessionStatsResourceの操作。
 
 ```
-scripts/logic/SessionStats.gd
-scripts/logic/SessionStatsTest.gd
+scripts/logic/SessionStatsOps.gd
+scripts/logic/SessionStatsOpsTest.gd
 ```
 
 実装内容:
@@ -171,20 +171,18 @@ scripts/logic/SessionStatsTest.gd
 - `reset(session)` — 全フィールドを初期値に
 - `format_elapsed(session) -> String` — "MM:SS"（1時間超は"H:MM:SS"）
 
-### 1-11 CumulativeStats.gd
-CumulativeStatsResourceの操作と永続化。
+### 1-11 CumulativeStatsOps.gd
+CumulativeStatsResourceの操作（永続化はGodot層が担う）。
 
 ```
-scripts/logic/CumulativeStats.gd
-scripts/logic/CumulativeStatsTest.gd
+scripts/logic/CumulativeStatsOps.gd
+scripts/logic/CumulativeStatsOpsTest.gd
 ```
 
 実装内容:
 - `record_win(cumulative)`
 - `record_loss(cumulative)`
 - `format_win_rate(cumulative) -> String` — "73.5%" or "-"
-- `save_to_disk(cumulative)` — `user://cumulative_stats.tres` にResourceSaverで保存
-- `load_from_disk() -> CumulativeStatsResource` — 存在しなければ new() を返す
 
 ---
 
@@ -199,14 +197,14 @@ scripts/logic/CumulativeStatsTest.gd
 - `_counted: bool` — 通算統計への計上済みフラグ
 
 各メソッドの実装:
-- `new_game(seed)` — `_finalize_unfinished` → DealerLogic.deal → HistoryOps.clear → SessionStats.reset → _won=false
+- `new_game(seed)` — `_finalize_unfinished` → Dealer.deal → HistoryOps.clear → SessionStatsOps.reset → _won=false
 - `restart()` — `new_game(_seed)`
-- `try_move(from, to, count)` — RuleJudge + CapacityCalc + Mover + HistoryOps.push + SafeAutoSend.run_until_done
+- `try_move(from, to, count)` — RuleJudge + CapacityRule + Mover + HistoryOps.push + SafeAutoSend.run_until_done
 - `try_double_click(from)` — ホームセル→フリーセルの順で試みる + SafeAutoSend.run_until_done
 - `undo()` — HistoryOps.undo + SafeAutoSend.run_until_done
 - `redo()` — HistoryOps.redo + WinJudge + SafeAutoSend.run_until_done
 - `is_won()`, `can_undo()`, `can_redo()` — 状態参照
-- `tick(delta)` — SessionStats.tick
+- `tick(delta)` — SessionStatsOps.tick
 
 ---
 
@@ -219,7 +217,7 @@ scripts/logic/CumulativeStatsTest.gd
 - [ ] `main.tscn` シーン構築（CardManager + Pile×16 + HUD）
 - [ ] `FreecellPile.gd`（`Pile` を継承、`_card_can_be_added` で RuleJudge に委譲）
 - [ ] `BoardSync.gd`（Game状態 → Pile配置の同期）
-- [ ] `Main.gd`（エントリポイント、ボタン・tick・シグナル配線）
+- [ ] `Main.gd`（エントリポイント、ボタン・tick・シグナル配線、通算統計の `ResourceSaver`/`ResourceLoader` による永続化）
 - [ ] 勝利ダイアログ
 - [ ] Webエクスポート設定
 
