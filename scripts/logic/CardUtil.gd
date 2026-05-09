@@ -1,6 +1,7 @@
+## スート×ランク全組み合わせの52枚デッキ生成ユーティリティ。
 class_name CardUtil
 
-# スート×ランク全組み合わせの52枚を返す。初期デッキの生成に使う。
+## 52枚すべての CardResource を返す。スート×ランクの全組み合わせ。
 static func full_deck() -> Array[CardResource]:
 	var deck: Array[CardResource] = []
 	for s in CardResource.Suit.values():

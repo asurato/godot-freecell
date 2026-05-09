@@ -28,30 +28,21 @@ scripts/
 
 ## フェーズ1: 純粋ロジック層
 
-### 1-1 CardUtil.gd
+### 1-1 CardUtil.gd ✅
 カード値に関するユーティリティ。
+`color` / `is_opposite_color` / `is_one_less_than` / `suit_name` / `rank_token` / `image_filename` / `to_key` は CardResource 自身のメソッドとして実装済みのため、CardUtil は `full_deck()` のみ担当する。
 
 ```
-scripts/logic/CardUtil.gd
-scripts/logic/CardUtilTest.gd
+scripts/logic/CardUtil.gd        ✅ full_deck() 実装済み
+scripts/logic/CardUtilTest.gd   ✅ テスト済み
 ```
 
-実装内容:
-- `color(card: CardResource) -> int` — スートから色（BLACK/RED）を返す
-- `is_opposite_color(a, b: CardResource) -> bool`
-- `is_one_less_than(a, b: CardResource) -> bool` — a.rank + 1 == b.rank
-- `suit_name(card: CardResource) -> String` — "spades" 等
-- `rank_token(card: CardResource) -> String` — ファイル名用（"A","02","K"等）
-- `image_filename(card: CardResource) -> String` — "card_spades_A.png" 等
-- `to_key(card: CardResource) -> String` — CardResource同士の同一性比較用キー
-- `full_deck() -> Array[CardResource]` — 52枚のCardResource配列を返す
-
-### 1-2 BoardOps.gd
+### 1-2 BoardOps.gd ✅
 BoardResource の読み書き操作。
 
 ```
-scripts/logic/BoardOps.gd
-scripts/logic/BoardOpsTest.gd
+scripts/logic/BoardOps.gd        ✅ 全メソッド実装済み
+scripts/logic/BoardOpsTest.gd   ✅ テスト済み（23件パス）
 ```
 
 実装内容:
