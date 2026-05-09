@@ -52,16 +52,16 @@ scripts/logic/BoardOpsTest.gd   ✅ テスト済み（23件パス）
 - `clone(board) -> BoardResource` — ディープコピー
 - `init_empty(board: BoardResource)` — 全列・全枠を初期化（配列を正しいサイズでセットアップ）
 
-### 1-3 Dealer.gd
+### 1-3 Dealer.gd ✅
 シードからBoardResourceを生成する。
 
 ```
-scripts/logic/Dealer.gd
-scripts/logic/DealerTest.gd
+scripts/logic/Dealer.gd        ✅ deal() 実装済み
+scripts/logic/DealerTest.gd   ✅ テスト済み（9件パス）
 ```
 
 実装内容:
-- `deal(seed: int) -> BoardResource` — 52枚をシードでシャッフルし8列に配る（左4列7枚、右4列6枚）
+- `deal(game_seed: int) -> BoardResource` — 52枚をシードでシャッフルし8列に配る（左4列7枚、右4列6枚）
 
 ### 1-4 RuleJudge.gd
 合法手判定。BoardResourceを読み取るのみ（変更しない）。
