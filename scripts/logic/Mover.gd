@@ -39,12 +39,11 @@ static func apply_multi(board: BoardResource, from_col: int, to: ZoneRefResource
 
 	# 移動先へ下から順に積む
 	var moves: Array[MoveResource] = []
-	var from_ref := ZoneRefResource.new()
-	from_ref.zone = ZoneRefResource.Zone.TABLEAU
-	from_ref.index = from_col
-
 	for card in cards:
 		_push(board, to, card)
+		var from_ref := ZoneRefResource.new()
+		from_ref.zone = ZoneRefResource.Zone.TABLEAU
+		from_ref.index = from_col
 		var move := MoveResource.new()
 		move.card = card
 		move.from = from_ref
