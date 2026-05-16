@@ -50,7 +50,12 @@ func move(from: ZoneRefResource, to: ZoneRefResource, count: int = 1) -> Array[M
 	var moves := Mover.apply_move(board, from, to, count)
 	HistoryOps.push(history, moves)
 	_won = WinJudge.is_won(board)
-	return moves
+	var all_moves: Array[MoveResource] = moves.duplicate()
+	if not _won:
+		var auto_moves := SafeAutoSend.run_until_done(board, history)
+		all_moves.append_array(auto_moves)
+		_won = WinJudge.is_won(board)
+	return all_moves
 
 
 ## from のカードをダブルクリックしたときの自動移動を適用し MoveResource の配列を返す。

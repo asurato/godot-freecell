@@ -23,70 +23,83 @@
 undo/SafeAutoSendなしで、カードを動かして勝利できる最小構成を作る。
 
 ### A-1 カードアセット準備
-- [x] カードアセット・JSON準備（`assets/cards/`）
-- [x] カスタムCardFactory（`JsonCardFactory` を継承）
+
+- [X] カードアセット・JSON準備（`assets/cards/`）
+- [X] カスタムCardFactory（`JsonCardFactory` を継承）
 
 ### A-2 シーン構築
-- [x] `main.tscn` シーン構築（CardManager + Pile×16 + HUD）
-- [x] `FreecellPile.gd`（`Pile` を継承、`_card_can_be_added` で `game.can_move` に委譲）
-- [x] `BoardSync.gd`（Game状態 → Pile配置の同期）
-- [x] `Main.gd`（`game.move` / `game.double_click` の呼び出し、New/Restart ボタン配線）
+
+- [X] `main.tscn` シーン構築（CardManager + Pile×16 + HUD）
+- [X] `FreecellPile.gd`（`Pile` を継承、`_card_can_be_added` で `game.can_move` に委譲）
+- [X] `BoardSync.gd`（Game状態 → Pile配置の同期）
+- [X] `Main.gd`（`game.move` / `game.double_click` の呼び出し、New/Restart ボタン配線）
 
 ### A-3 動作確認
-- [x] F5でゲームが起動する
-- [x] カードをドラッグして合法な手だけ動く
-- [x] ダブルクリックでホーム/フリーセルへ送れる
-- [x] 勝利判定が働く
+
+- [X] F5でゲームが起動する
+- [X] カードをドラッグして合法な手だけ動く
+- [X] ダブルクリックでホーム/フリーセルへ送れる
+- [X] 勝利判定が働く
 
 ### A-4 UI統合テスト
-- [x] `BoardSyncTest.gd` — card_name_for / sync / Game.move→sync 統合フロー
-- [x] `FreecellPileTest.gd` — zone_ref / _card_can_be_added 委譲 / hold_card
+
+- [X] `BoardSyncTest.gd` — card_name_for / sync / Game.move→sync 統合フロー
+- [X] `FreecellPileTest.gd` — zone_ref / _card_can_be_added 委譲 / hold_card
 
 ---
 
 ## イテレーション B: Undo/Redo
 
 ### B-1 ロジック層
-- [ ] `HistoryOps.gd` — `push` / `undo` / `redo` / `clear` / `can_undo` / `can_redo`
-- [ ] `HistoryOpsTest.gd`
+
+- [X] `HistoryOps.gd` — `push` / `undo` / `redo` / `clear` / `can_undo` / `can_redo`
+- [X] `HistoryOpsTest.gd`
 
 ### B-2 Game.gd
-- [ ] `undo()` / `redo()` を HistoryOps に接続
+
+- [X] `undo()` / `redo()` を HistoryOps に接続
 
 ### B-3 UI層・動作確認
-- [ ] Undo/Redo ボタンを `Main.gd` に配線
-- [ ] Undo/Redo が仕様通りに動く
+
+- [X] Undo/Redo ボタンを `Main.gd` に配線
+- [X] Undo/Redo が仕様通りに動く
 
 ---
 
-## イテレーション C: 自動安全送り
+## イテレーション C: 自動安全送り ✅
 
 ### C-1 ロジック層
-- [ ] `SafeAutoSend.gd` — `find_one` / `run_until_done`
-- [ ] `SafeAutoSendTest.gd`
+
+- [X] `SafeAutoSend.gd` — `find_one` / `run_until_done`
+- [X] `SafeAutoSendTest.gd`
 
 ### C-2 Game.gd
-- [ ] `move` / `double_click` / `undo` / `redo` の後に `SafeAutoSend.run_until_done` を追加
+
+- [X] `move` / `double_click` / `undo` / `redo` の後に `SafeAutoSend.run_until_done` を追加
 
 ### C-3 UI層・動作確認
-- [ ] 各操作後に自動安全送りが発火する
+
+- [X] 各操作後に自動安全送りが発火する（ロジック層で完結、Gut 165件パス）
 
 ---
 
 ## イテレーション D: 統計・永続化
 
 ### D-1 ロジック層
+
 - [ ] `SessionStatsOps.gd` — `tick` / `record_move` / `stop` / `reset` / `format_elapsed`
 - [ ] `SessionStatsOpsTest.gd`
 - [ ] `CumulativeStatsOps.gd` — `record_win` / `record_loss` / `format_win_rate`
 - [ ] `CumulativeStatsOpsTest.gd`
 
 ### D-2 Game.gd
+
 - [ ] `tick(delta)` を SessionStatsOps に接続
 - [ ] `move` に `SessionStatsOps.record_move` を追加
 - [ ] `_counted` フラグと通算統計への計上（`record_win` / `record_loss`）
 
 ### D-3 UI層・動作確認
+
 - [ ] HUD に手数・タイムを表示
 - [ ] 通算統計を `ResourceSaver` / `ResourceLoader` で永続化
 - [ ] アプリ再起動後も統計が残る

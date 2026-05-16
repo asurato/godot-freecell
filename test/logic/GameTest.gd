@@ -245,6 +245,47 @@ func test_is_won_true_when_all_home_filled() -> void:
 	g.move(_zone(ZoneRefResource.Zone.TABLEAU, 0), _zone(ZoneRefResource.Zone.HOME, 3))
 	assert_true(g.is_won())
 
+## 自動安全送り後に2回undoしてboard状態が元に戻ることを確認する。
+func test_auto_send_then_two_undos_restore_board() -> void:
+	var g := Game.new()
+	BoardOps.init_empty(g.board)
+	var ace := _card(CardResource.Suit.HEARTS, CardResource.RANK_ACE)
+	var five := _card(CardResource.Suit.CLUBS, 5)
+	BoardOps.tableau_push(g.board, 0, ace)
+	BoardOps.tableau_push(g.board, 1, five)
+
+	# ♣5 を FREE[0] へ → SafeAutoSend が ♥A をホームへ
+	g.move(_zone(ZoneRefResource.Zone.TABLEAU, 1), _zone(ZoneRefResource.Zone.FREE, 0))
+	assert_eq(BoardOps.tableau_size(g.board, 0), 0)
+	assert_eq(BoardOps.free_get(g.board, 0), five)
+	assert_not_null(BoardOps.home_top(g.board, 0))
+
+	# undo 1: ♥A が tableau[0] へ戻る
+	g.undo()
+	assert_eq(BoardOps.tableau_size(g.board, 0), 1)
+	assert_eq(BoardOps.tableau_top(g.board, 0), ace)
+	assert_eq(BoardOps.home_size(g.board, 0), 0)
+	assert_eq(BoardOps.free_get(g.board, 0), five)
+
+	# undo 2: ♣5 が tableau[1] へ戻る
+	g.undo()
+	assert_eq(BoardOps.tableau_size(g.board, 1), 1)
+	assert_eq(BoardOps.tableau_top(g.board, 1), five)
+	assert_eq(BoardOps.free_get(g.board, 0), null)
+	assert_eq(BoardOps.tableau_size(g.board, 0), 1)
+	assert_false(g.can_undo())
+
+	# redo 1: ♣5 が FREE[0] へ戻る
+	g.redo()
+	assert_eq(BoardOps.free_get(g.board, 0), five)
+	assert_true(g.can_redo())
+
+	# redo 2: ♥A が再びホームへ
+	g.redo()
+	assert_eq(BoardOps.home_size(g.board, 0), 1)
+	assert_eq(BoardOps.home_top(g.board, 0), ace)
+	assert_false(g.can_redo())
+
 func test_move_blocked_after_win() -> void:
 	var g := Game.new()
 	BoardOps.init_empty(g.board)

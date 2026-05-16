@@ -7,3 +7,7 @@ extends Resource
 
 @export var undo_stack: Array = []  # Array[Array[MoveResource]] 相当
 @export var redo_stack: Array = []  # Array[Array[MoveResource]] 相当
+
+func _init() -> void:
+	undo_stack = []
+	redo_stack = []

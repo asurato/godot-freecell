@@ -6,6 +6,7 @@ static func push(history: HistoryResource, moves: Array[MoveResource]) -> void:
 	history.undo_stack.append(moves)
 	history.redo_stack.clear()
 
+
 ## undo を実行し、逆適用した moves を返す。undo_stack が空なら空配列。
 static func undo(board: BoardResource, history: HistoryResource) -> Array[MoveResource]:
 	if history.undo_stack.is_empty():

@@ -288,17 +288,18 @@ func test_undo_multi_then_sync_preserves_order() -> void:
 	assert_eq(w.tableau[1]._held_cards.size(), 1)
 
 func test_redo_then_sync_reapplies_move() -> void:
+	# SafeAutoSend が発火しない ♣3 を使って undo/redo フローを確認する
 	var game := Game.new()
 	BoardOps.init_empty(game.board)
-	var card_res := _card(CardResource.Suit.HEARTS, CardResource.RANK_ACE)
+	var card_res := _card(CardResource.Suit.CLUBS, 3)
 	BoardOps.tableau_push(game.board, 0, card_res)
 
 	var w := _build_world(game)
-	var node := _make_card_node(w.tableau[0], "card_hearts_A", "hearts", 1)
-	var card_nodes := {"card_hearts_A": node}
+	var node := _make_card_node(w.tableau[0], "card_clubs_03", "clubs", 3)
+	var card_nodes := {"card_clubs_03": node}
 	BoardSync.sync(game.board, w.tableau, w.free, w.home, card_nodes, true)
 
-	game.move(_zone(ZoneRefResource.Zone.TABLEAU, 0), _zone(ZoneRefResource.Zone.HOME, CardResource.Suit.HEARTS))
+	game.move(_zone(ZoneRefResource.Zone.TABLEAU, 0), _zone(ZoneRefResource.Zone.FREE, 0))
 	BoardSync.sync(game.board, w.tableau, w.free, w.home, card_nodes, true)
 	game.undo()
 	BoardSync.sync(game.board, w.tableau, w.free, w.home, card_nodes, true)
@@ -306,8 +307,86 @@ func test_redo_then_sync_reapplies_move() -> void:
 
 	game.redo()
 	BoardSync.sync(game.board, w.tableau, w.free, w.home, card_nodes, true)
-	assert_eq(w.home[CardResource.Suit.HEARTS]._held_cards.size(), 1)
-	assert_eq(w.home[CardResource.Suit.HEARTS]._held_cards[0], node)
+	assert_eq(w.free[0]._held_cards.size(), 1)
+	assert_eq(w.free[0]._held_cards[0], node)
+	assert_eq(w.tableau[0]._held_cards.size(), 0)
+
+## 自動安全送り後に Undo で1枚ずつ元に戻ることを確認する統合テスト。
+## home_piles は BoardResource の home 配列インデックス順（0〜3）であり、スートとは無関係。
+## RuleJudge.home_index_for は空き枠の先頭（index 0）に ♥A を送る。
+func test_auto_send_then_undo_reverts_one_by_one() -> void:
+	# ♥A（自動送り対象）と ♣5（自動送り対象外）を準備する
+	var game := Game.new()
+	BoardOps.init_empty(game.board)
+	var ace_res := _card(CardResource.Suit.HEARTS, CardResource.RANK_ACE)
+	var five_res := _card(CardResource.Suit.CLUBS, 5)
+	BoardOps.tableau_push(game.board, 0, ace_res)
+	BoardOps.tableau_push(game.board, 1, five_res)
+
+	var w := _build_world(game)
+	var node_ace := _make_card_node(w.tableau[0], "card_hearts_A", "hearts", 1)
+	var node_five := _make_card_node(w.tableau[1], "card_clubs_05", "clubs", 5)
+	var card_nodes := {"card_hearts_A": node_ace, "card_clubs_05": node_five}
+	BoardSync.sync(game.board, w.tableau, w.free, w.home, card_nodes, true)
+
+	# ♣5 を FREE[0] へ移動 → SafeAutoSend が ♥A をホームへ自動送り（home[0]へ）
+	game.move(_zone(ZoneRefResource.Zone.TABLEAU, 1), _zone(ZoneRefResource.Zone.FREE, 0))
+	BoardSync.sync(game.board, w.tableau, w.free, w.home, card_nodes, true)
+
+	# 盤面確認：♣5 は FREE[0]、♥A はホームの枠0にいる
+	assert_eq(w.free[0]._held_cards.size(), 1)
+	assert_eq(w.free[0]._held_cards[0], node_five)
+	assert_eq(w.home[0]._held_cards.size(), 1)
+	assert_true(game.can_undo())
+
+	# 1回目の Undo → 自動送りされた ♥A が tableau[0] へ戻る
+	game.undo()
+	BoardSync.sync(game.board, w.tableau, w.free, w.home, card_nodes, true)
+	assert_eq(w.tableau[0]._held_cards.size(), 1)
+	assert_eq(w.tableau[0]._held_cards[0], node_ace)
+	assert_eq(w.home[0]._held_cards.size(), 0)
+	# ♣5 はまだ FREE にいる
+	assert_eq(w.free[0]._held_cards.size(), 1)
+	assert_true(game.can_undo())
+
+	# 2回目の Undo → ♣5 が tableau[1] へ戻る
+	game.undo()
+	BoardSync.sync(game.board, w.tableau, w.free, w.home, card_nodes, true)
+	assert_eq(w.tableau[1]._held_cards.size(), 1)
+	assert_eq(w.tableau[1]._held_cards[0], node_five)
+	assert_eq(w.free[0]._held_cards.size(), 0)
+	assert_false(game.can_undo())
+
+## 自動安全送り後に Undo → Redo でカードが再送されることを確認する。
+func test_auto_send_undo_then_redo() -> void:
+	var game := Game.new()
+	BoardOps.init_empty(game.board)
+	var ace_res := _card(CardResource.Suit.HEARTS, CardResource.RANK_ACE)
+	var five_res := _card(CardResource.Suit.CLUBS, 5)
+	BoardOps.tableau_push(game.board, 0, ace_res)
+	BoardOps.tableau_push(game.board, 1, five_res)
+
+	var w := _build_world(game)
+	var node_ace := _make_card_node(w.tableau[0], "card_hearts_A", "hearts", 1)
+	var node_five := _make_card_node(w.tableau[1], "card_clubs_05", "clubs", 5)
+	var card_nodes := {"card_hearts_A": node_ace, "card_clubs_05": node_five}
+	BoardSync.sync(game.board, w.tableau, w.free, w.home, card_nodes, true)
+
+	# ♣5 を FREE[0] へ移動 → SafeAutoSend が ♥A をホームへ自動送り（home[0]へ）
+	game.move(_zone(ZoneRefResource.Zone.TABLEAU, 1), _zone(ZoneRefResource.Zone.FREE, 0))
+	BoardSync.sync(game.board, w.tableau, w.free, w.home, card_nodes, true)
+
+	# Undo × 1 → ♥A が戻る
+	game.undo()
+	BoardSync.sync(game.board, w.tableau, w.free, w.home, card_nodes, true)
+	assert_eq(w.tableau[0]._held_cards.size(), 1)
+	assert_true(game.can_redo())
+
+	# Redo → ♥A が再びホームの枠0へ
+	game.redo()
+	BoardSync.sync(game.board, w.tableau, w.free, w.home, card_nodes, true)
+	assert_eq(w.home[0]._held_cards.size(), 1)
+	assert_eq(w.home[0]._held_cards[0], node_ace)
 	assert_eq(w.tableau[0]._held_cards.size(), 0)
 
 func test_move_ace_to_home_then_sync() -> void:

@@ -76,7 +76,15 @@ static func _sync_column(pile: FreecellPile, cards_in_order: Array, card_nodes_b
 	if instant:
 		_place_cards_instantly(pile)
 	else:
-		pile.update_card_ui()
+		# z_index を確定してからアニメーション開始する。
+		# update_card_ui 内の _update_target_z_index を先に呼ぶと
+		# stored_z_index setter が z_index を上書きするため、
+		# MOVING 中カードの z_index が意図せず変わる可能性がある。
+		# ここで明示的に z_index を設定してから _update_target_positions のみ呼ぶ。
+		for i in pile._held_cards.size():
+			var card: Card = pile._held_cards[i]
+			card.stored_z_index = i
+		pile._update_target_positions()
 
 
 ## アニメーションなしでカードを正しい位置に直接配置する。初期配置専用。

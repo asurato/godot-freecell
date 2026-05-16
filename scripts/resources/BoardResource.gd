@@ -14,3 +14,9 @@ const HOME_COUNT := 4
 @export var tableau: Array = []  # Array[Array[CardResource]] 相当
 @export var free: Array[CardResource] = []
 @export var home: Array = []  # Array[Array[CardResource]] 相当
+
+func _init() -> void:
+	tableau = []
+	var f: Array[CardResource] = []
+	free = f
+	home = []
