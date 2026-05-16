@@ -8,6 +8,8 @@ var cumulative: CumulativeStatsResource
 var history: HistoryResource
 var _seed: int = 0
 var _won: bool = false
+## このゲームが通算統計に計上済みかどうか。
+var _counted: bool = false
 
 
 func _init(p_cumulative: CumulativeStatsResource = null) -> void:
@@ -24,11 +26,14 @@ func _init(p_cumulative: CumulativeStatsResource = null) -> void:
 
 ## シードを指定して新しいゲームを開始する。
 func new_game(p_seed: int) -> void:
+	_record_unfinished_if_needed()
 	_seed = p_seed
 	board = Dealer.deal(p_seed)
 	history.undo_stack.clear()
 	history.redo_stack.clear()
+	SessionStatsOps.reset(session)
 	_won = false
+	_counted = false
 
 
 ## 同じシードでゲームをやり直す。
@@ -49,12 +54,21 @@ func move(from: ZoneRefResource, to: ZoneRefResource, count: int = 1) -> Array[M
 		return []
 	var moves := Mover.apply_move(board, from, to, count)
 	HistoryOps.push(history, moves)
+	for _m in moves:
+		SessionStatsOps.record_move(session)
 	_won = WinJudge.is_won(board)
 	var all_moves: Array[MoveResource] = moves.duplicate()
 	if not _won:
 		var auto_moves := SafeAutoSend.run_until_done(board, history)
+		for _m in auto_moves:
+			SessionStatsOps.record_move(session)
 		all_moves.append_array(auto_moves)
 		_won = WinJudge.is_won(board)
+	if _won:
+		SessionStatsOps.stop(session)
+		if not _counted:
+			CumulativeStatsOps.record_win(cumulative)
+			_counted = true
 	return all_moves
 
 
@@ -107,9 +121,9 @@ func can_redo() -> bool:
 
 # ---- フレーム駆動 ----
 
-## tick は SessionStatsOps 実装後に有効化する。
-func tick(_delta: float) -> void:
-	pass
+## delta 秒をセッション統計に加算する。Godot 層の _process から毎フレーム呼ぶ。
+func tick(delta: float) -> void:
+	SessionStatsOps.tick(session, delta)
 
 
 # ---- 開発用セーブ/ロード ----
@@ -126,6 +140,13 @@ func snapshot_save(path: String) -> bool:
 		push_error("snapshot_save failed: %s" % error_string(err))
 		return false
 	return true
+
+
+## 未勝利のままゲームが終わる場合に通算統計へ敗北を記録する。
+func _record_unfinished_if_needed() -> void:
+	if not _counted and not session.moves == 0:
+		CumulativeStatsOps.record_loss(cumulative)
+		_counted = true
 
 
 ## path からスナップショットを読み込んで盤面・シード・履歴・セッションを復元する。成功なら true。

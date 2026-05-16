@@ -5,6 +5,7 @@
 extends Control
 
 const _DOUBLE_CLICK_THRESHOLD_MS := 350
+const _CUMULATIVE_SAVE_PATH := "user://cumulative_stats.tres"
 
 @export var card_manager_path: NodePath
 @export var tableau_paths: Array[NodePath] = []
@@ -17,6 +18,11 @@ const _DOUBLE_CLICK_THRESHOLD_MS := 350
 @export var status_label_path: NodePath
 @export var save_button_path: NodePath
 @export var load_button_path: NodePath
+@export var time_label_path: NodePath
+@export var moves_label_path: NodePath
+@export var played_label_path: NodePath
+@export var won_label_path: NodePath
+@export var win_rate_label_path: NodePath
 
 var _game: Game
 var _tableau_piles: Array = []
@@ -28,8 +34,14 @@ var _last_press_card: Card = null
 var _last_press_time_ms: int = -1_000_000
 
 
+func _process(delta: float) -> void:
+	_game.tick(delta)
+	_update_hud()
+
+
 func _ready() -> void:
-	_game = Game.new()
+	var cum := _load_cumulative()
+	_game = Game.new(cum)
 	_collect_piles()
 	_wire_piles()
 	_wire_buttons()
@@ -121,11 +133,26 @@ func _update_status() -> void:
 		label.text = ""
 
 
+func _update_hud() -> void:
+	if time_label_path != NodePath():
+		(get_node(time_label_path) as Label).text = "Time " + SessionStatsOps.format_elapsed(_game.session)
+	if moves_label_path != NodePath():
+		(get_node(moves_label_path) as Label).text = "Moves " + str(_game.session.moves)
+	if played_label_path != NodePath():
+		(get_node(played_label_path) as Label).text = "Played " + str(_game.cumulative.played)
+	if won_label_path != NodePath():
+		(get_node(won_label_path) as Label).text = "Won " + str(_game.cumulative.won)
+	if win_rate_label_path != NodePath():
+		(get_node(win_rate_label_path) as Label).text = "Win% " + CumulativeStatsOps.format_win_rate(_game.cumulative)
+
+
 func _on_pile_drop(from_pile: FreecellPile, to_pile: FreecellPile, cards: Array) -> void:
 	var count: int = cards.size()
 	_game.move(from_pile.zone_ref(), to_pile.zone_ref(), count)
 	_sync_view()
 	_update_status()
+	if _game.is_won():
+		_save_cumulative()
 
 
 func _on_card_pressed(pile: FreecellPile, card: Card) -> void:
@@ -140,17 +167,21 @@ func _on_card_pressed(pile: FreecellPile, card: Card) -> void:
 	_game.double_click(pile.zone_ref())
 	_sync_view()
 	_update_status()
+	if _game.is_won():
+		_save_cumulative()
 	_last_press_card = null
 
 
 func _on_new_pressed() -> void:
 	_start_new_game(Time.get_ticks_msec())
+	_save_cumulative()
 
 
 func _on_restart_pressed() -> void:
 	_game.restart()
 	_sync_view(true)
 	_update_status()
+	_save_cumulative()
 
 
 func _on_undo_pressed() -> void:
@@ -163,6 +194,18 @@ func _on_redo_pressed() -> void:
 	_game.redo()
 	_sync_view()
 	_update_status()
+
+
+func _load_cumulative() -> CumulativeStatsResource:
+	if ResourceLoader.exists(_CUMULATIVE_SAVE_PATH):
+		var res := ResourceLoader.load(_CUMULATIVE_SAVE_PATH) as CumulativeStatsResource
+		if res != null:
+			return res
+	return CumulativeStatsResource.new()
+
+
+func _save_cumulative() -> void:
+	ResourceSaver.save(_game.cumulative, _CUMULATIVE_SAVE_PATH)
 
 
 func _on_save_pressed() -> void:

@@ -22,6 +22,11 @@ redo_button_path = NodePath("HUD/RedoButton")
 status_label_path = NodePath("HUD/StatusLabel")
 save_button_path = NodePath("HUD/SaveButton")
 load_button_path = NodePath("HUD/LoadButton")
+time_label_path = NodePath("HUD/TimeLabel")
+moves_label_path = NodePath("HUD/MovesLabel")
+played_label_path = NodePath("HUD/PlayedLabel")
+won_label_path = NodePath("HUD/WonLabel")
+win_rate_label_path = NodePath("HUD/WinRateLabel")
 
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
@@ -279,12 +284,58 @@ mouse_filter = 2
 
 [node name="StatusLabel" type="Label" parent="HUD"]
 layout_mode = 0
+offset_left = 500.0
+offset_top = 690.0
+offset_right = 830.0
+offset_bottom = 715.0
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(1, 1, 0, 1)
+text = ""
+
+[node name="TimeLabel" type="Label" parent="HUD"]
+layout_mode = 0
 offset_left = 20.0
 offset_top = 690.0
-offset_right = 600.0
+offset_right = 160.0
 offset_bottom = 715.0
 theme_override_colors/font_color = Color(1, 1, 1, 1)
-text = ""
+text = "Time 00:00"
+
+[node name="MovesLabel" type="Label" parent="HUD"]
+layout_mode = 0
+offset_left = 170.0
+offset_top = 690.0
+offset_right = 300.0
+offset_bottom = 715.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "Moves 0"
+
+[node name="PlayedLabel" type="Label" parent="HUD"]
+layout_mode = 0
+offset_left = 450.0
+offset_top = 690.0
+offset_right = 560.0
+offset_bottom = 715.0
+theme_override_colors/font_color = Color(0.8, 0.8, 0.8, 1)
+text = "Played 0"
+
+[node name="WonLabel" type="Label" parent="HUD"]
+layout_mode = 0
+offset_left = 570.0
+offset_top = 690.0
+offset_right = 660.0
+offset_bottom = 715.0
+theme_override_colors/font_color = Color(0.8, 0.8, 0.8, 1)
+text = "Won 0"
+
+[node name="WinRateLabel" type="Label" parent="HUD"]
+layout_mode = 0
+offset_left = 670.0
+offset_top = 690.0
+offset_right = 780.0
+offset_bottom = 715.0
+theme_override_colors/font_color = Color(0.8, 0.8, 0.8, 1)
+text = "Win% -"
 
 [node name="NewButton" type="Button" parent="HUD"]
 layout_mode = 0
