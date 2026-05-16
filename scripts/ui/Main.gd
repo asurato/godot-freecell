@@ -68,7 +68,7 @@ func _wire_buttons() -> void:
 func _start_new_game(game_seed: int) -> void:
 	_game.new_game(game_seed)
 	_spawn_all_cards_if_needed()
-	_sync_view()
+	_sync_view(true)
 	_update_status()
 
 
@@ -91,8 +91,8 @@ func _spawn_all_cards_if_needed() -> void:
 			_card_nodes_by_name[name] = card
 
 
-func _sync_view() -> void:
-	BoardSync.sync(_game.board, _tableau_piles, _free_piles, _home_piles, _card_nodes_by_name)
+func _sync_view(instant: bool = false) -> void:
+	BoardSync.sync(_game.board, _tableau_piles, _free_piles, _home_piles, _card_nodes_by_name, instant)
 
 
 func _update_status() -> void:
@@ -133,5 +133,5 @@ func _on_new_pressed() -> void:
 
 func _on_restart_pressed() -> void:
 	_game.restart()
-	_sync_view()
+	_sync_view(true)
 	_update_status()

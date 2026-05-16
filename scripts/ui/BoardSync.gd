@@ -19,20 +19,23 @@ static func card_name_for(card: CardResource) -> String:
 ## - free_piles:    枠番号順 4 個
 ## - home_piles:    枠番号順 4 個
 ## - card_nodes_by_name: 52枚の Card ノードへの辞書（card_name → Card）
-static func sync(board: BoardResource, tableau_piles: Array, free_piles: Array, home_piles: Array, card_nodes_by_name: Dictionary) -> void:
+## - instant: true のとき Tween アニメーションなしで直接配置する（初期配置時に使う）
+static func sync(board: BoardResource, tableau_piles: Array, free_piles: Array, home_piles: Array, card_nodes_by_name: Dictionary, instant: bool = false) -> void:
 	for col in BoardResource.TABLEAU_COUNT:
-		_sync_column(tableau_piles[col], board.tableau[col], card_nodes_by_name)
+		_sync_column(tableau_piles[col], board.tableau[col], card_nodes_by_name, instant)
 	for i in BoardResource.FREE_COUNT:
 		var card: CardResource = board.free[i]
 		var cards_arr: Array = [] if card == null else [card]
-		_sync_column(free_piles[i], cards_arr, card_nodes_by_name)
+		_sync_column(free_piles[i], cards_arr, card_nodes_by_name, instant)
 	for i in BoardResource.HOME_COUNT:
-		_sync_column(home_piles[i], board.home[i], card_nodes_by_name)
+		_sync_column(home_piles[i], board.home[i], card_nodes_by_name, instant)
 
 
 ## 1 つの Pile を board の対応する列と同期する。下から順に並べる。
-static func _sync_column(pile: FreecellPile, cards_in_order: Array, card_nodes_by_name: Dictionary) -> void:
-	# 期待する Card ノードを順に並べる
+## remove_card / add_card の副作用 update_card_ui() を避けるため、
+## _held_cards と cards_node を直接操作し、最後に一度だけ UI を更新する。
+static func _sync_column(pile: FreecellPile, cards_in_order: Array, card_nodes_by_name: Dictionary, instant: bool = false) -> void:
+	# 期待する Card ノードのリストを組み立てる
 	var desired: Array = []
 	for card_res in cards_in_order:
 		var key := card_name_for(card_res)
@@ -41,25 +44,60 @@ static func _sync_column(pile: FreecellPile, cards_in_order: Array, card_nodes_b
 			continue
 		desired.append(card_nodes_by_name[key])
 
-	# pile から不要なカードを除外
+	# このパイルを離れるカードの card_container をクリア（update_card_ui なし）
 	for c in pile._held_cards.duplicate():
 		if not desired.has(c):
-			pile.remove_card(c)
+			c.card_container = null
+	# _held_cards を desired 順に完全に再構築する
+	pile._held_cards.clear()
 
-	# 不足分を加える / 順序を合わせる
-	for i in desired.size():
-		var card: Card = desired[i]
-		if not pile._held_cards.has(card):
-			# 他の pile に居る場合は除去
-			if card.card_container != null and card.card_container != pile:
-				card.card_container.remove_card(card)
-			pile.add_card(card, i)
-		else:
-			# 既にあるが位置が違う
-			var current_idx := pile._held_cards.find(card)
-			if current_idx != i:
-				pile._held_cards.remove_at(current_idx)
-				pile._held_cards.insert(i, card)
-				pile.cards_node.move_child(card, i)
+	for card in desired:
+		# 他のパイルにまだ登録されていたら silent に除去する
+		if card.card_container != null and card.card_container != pile:
+			var src: FreecellPile = card.card_container
+			src._held_cards.erase(card)
+			card.card_container = null
+		# cards_node の子として管理する
+		if card.get_parent() != pile.cards_node:
+			if card.get_parent() != null:
+				card.get_parent().remove_child(card)
+			pile.cards_node.add_child(card)
+		card.card_container = pile
+		pile._held_cards.append(card)
 
+	# cards_node の子順序を _held_cards と一致させる
+	for i in pile._held_cards.size():
+		pile.cards_node.move_child(pile._held_cards[i], i)
+
+	if instant:
+		_place_cards_instantly(pile)
+	else:
+		pile.update_card_ui()
+
+
+## アニメーションなしでカードを正しい位置に直接配置する。初期配置専用。
+static func _place_cards_instantly(pile: FreecellPile) -> void:
+	for i in pile._held_cards.size():
+		var card: Card = pile._held_cards[i]
+		# 進行中の全 Tween をキャンセル
+		if card.move_tween and card.move_tween.is_valid():
+			card.move_tween.kill()
+			card.move_tween = null
+		if card.hover_tween and card.hover_tween.is_valid():
+			card.hover_tween.kill()
+			card.hover_tween = null
+		# ドラッグ・ホバー等の中断状態をリセット
+		card.is_pressed = false
+		card.is_moving_to_destination = false
+		card.is_returning_to_original = false
+		card.current_state = DraggableObject.DraggableState.IDLE
+		card.mouse_filter = Control.MOUSE_FILTER_STOP
+		card.scale = card.original_scale
+		card.rotation = 0.0
+		# z_index をインデックス順に正規化（is_pressed リセット後に呼ぶ）
+		card.stored_z_index = i
+		# 位置を直接確定
+		var offset: Vector2 = pile._calculate_offset(i)
+		card.global_position = pile.global_position + offset
+		card.original_destination = card.global_position
 	pile.update_card_ui()
