@@ -9,32 +9,38 @@
 
 ---
 
-## 完了済み（1-1〜1-7・Game.gd基盤）
+## 完了済み（1-1〜1-7・Game.gd基盤・イテレーション A）
 
 - CardUtil / BoardOps / Dealer / RuleJudge / CapacityRule / Mover / WinJudge — Gut テストすべてパス
 - Game.gd: `new_game` / `restart` / `can_move` / `move` / `double_click` / `is_won` / `can_undo` / `can_redo`
+- FreecellCardFactory / FreecellPile / BoardSync / Main — 実装・F5動作確認済み
+- UI統合テスト（`test/ui/BoardSyncTest.gd` / `test/ui/FreecellPileTest.gd`）— 全32件パス
 
 ---
 
-## イテレーション A: 基本操作で1ゲーム完走
+## イテレーション A: 基本操作で1ゲーム完走 ✅
 
 undo/SafeAutoSendなしで、カードを動かして勝利できる最小構成を作る。
 
 ### A-1 カードアセット準備
-- [ ] カードアセット・JSON準備（`assets/cards/`）
-- [ ] カスタムCardFactory（`JsonCardFactory` を継承）
+- [x] カードアセット・JSON準備（`assets/cards/`）
+- [x] カスタムCardFactory（`JsonCardFactory` を継承）
 
 ### A-2 シーン構築
-- [ ] `main.tscn` シーン構築（CardManager + Pile×16 + HUD）
-- [ ] `FreecellPile.gd`（`Pile` を継承、`_card_can_be_added` で `game.can_move` に委譲）
-- [ ] `BoardSync.gd`（Game状態 → Pile配置の同期）
-- [ ] `Main.gd`（`game.move` / `game.double_click` の呼び出し、New/Restart ボタン配線）
+- [x] `main.tscn` シーン構築（CardManager + Pile×16 + HUD）
+- [x] `FreecellPile.gd`（`Pile` を継承、`_card_can_be_added` で `game.can_move` に委譲）
+- [x] `BoardSync.gd`（Game状態 → Pile配置の同期）
+- [x] `Main.gd`（`game.move` / `game.double_click` の呼び出し、New/Restart ボタン配線）
 
 ### A-3 動作確認
-- [ ] F5でゲームが起動する
-- [ ] カードをドラッグして合法な手だけ動く
-- [ ] ダブルクリックでホーム/フリーセルへ送れる
-- [ ] 勝利判定が働く
+- [x] F5でゲームが起動する
+- [x] カードをドラッグして合法な手だけ動く
+- [x] ダブルクリックでホーム/フリーセルへ送れる
+- [x] 勝利判定が働く
+
+### A-4 UI統合テスト
+- [x] `BoardSyncTest.gd` — card_name_for / sync / Game.move→sync 統合フロー
+- [x] `FreecellPileTest.gd` — zone_ref / _card_can_be_added 委譲 / hold_card
 
 ---
 
