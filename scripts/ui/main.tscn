@@ -18,6 +18,8 @@ home_paths = [NodePath("Board/Home0"), NodePath("Board/Home1"), NodePath("Board/
 new_button_path = NodePath("HUD/NewButton")
 restart_button_path = NodePath("HUD/RestartButton")
 status_label_path = NodePath("HUD/StatusLabel")
+save_button_path = NodePath("HUD/SaveButton")
+load_button_path = NodePath("HUD/LoadButton")
 
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
@@ -297,3 +299,19 @@ offset_top = 685.0
 offset_right = 1270.0
 offset_bottom = 720.0
 text = "Restart"
+
+[node name="SaveButton" type="Button" parent="HUD"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 685.0
+offset_right = 120.0
+offset_bottom = 720.0
+text = "[DEV] Save"
+
+[node name="LoadButton" type="Button" parent="HUD"]
+layout_mode = 0
+offset_left = 130.0
+offset_top = 685.0
+offset_right = 230.0
+offset_bottom = 720.0
+text = "[DEV] Load"

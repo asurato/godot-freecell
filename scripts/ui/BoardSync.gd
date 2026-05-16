@@ -48,20 +48,24 @@ static func _sync_column(pile: FreecellPile, cards_in_order: Array, card_nodes_b
 	for c in pile._held_cards.duplicate():
 		if not desired.has(c):
 			c.card_container = null
-	# _held_cards を desired 順に完全に再構築する
+	# _held_cards / _holding_cards を desired 順に完全に再構築する
+	# _holding_cards はドロップ完了前に sync が走る場合に古いエントリが残るため、ここで強制クリアする
 	pile._held_cards.clear()
+	pile._holding_cards.clear()
 
 	for card in desired:
-		# 他のパイルにまだ登録されていたら silent に除去する
+		# card_container はフレームワークが先に書き換えるため信頼できない。
+		# _held_cards を直接検索して他パイルの残留エントリを除去する。
 		if card.card_container != null and card.card_container != pile:
-			var src: FreecellPile = card.card_container
-			src._held_cards.erase(card)
+			card.card_container._held_cards.erase(card)
 			card.card_container = null
-		# cards_node の子として管理する
+		# cards_node の子として管理する（global_position を保持したまま親を切り替える）
 		if card.get_parent() != pile.cards_node:
+			var saved_pos: Vector2 = card.global_position
 			if card.get_parent() != null:
 				card.get_parent().remove_child(card)
 			pile.cards_node.add_child(card)
+			card.global_position = saved_pos
 		card.card_container = pile
 		pile._held_cards.append(card)
 

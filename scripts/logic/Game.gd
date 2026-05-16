@@ -98,3 +98,36 @@ func can_redo() -> bool:
 ## tick は SessionStatsOps 実装後に有効化する。
 func tick(_delta: float) -> void:
 	pass
+
+
+# ---- 開発用セーブ/ロード ----
+
+## 現在の盤面・シード・履歴・セッションを path に保存する。成功なら true。
+func snapshot_save(path: String) -> bool:
+	var snap := GameSnapshotResource.new()
+	snap.board = BoardOps.clone(board)
+	snap.seed = _seed
+	snap.history = history
+	snap.session = session
+	var err := ResourceSaver.save(snap, path)
+	if err != OK:
+		push_error("snapshot_save failed: %s" % error_string(err))
+		return false
+	return true
+
+
+## path からスナップショットを読み込んで盤面・シード・履歴・セッションを復元する。成功なら true。
+func snapshot_load(path: String) -> bool:
+	if not ResourceLoader.exists(path):
+		push_error("snapshot_load: file not found: %s" % path)
+		return false
+	var snap := ResourceLoader.load(path) as GameSnapshotResource
+	if snap == null:
+		push_error("snapshot_load: failed to load or wrong type: %s" % path)
+		return false
+	board = snap.board
+	_seed = snap.seed
+	history = snap.history
+	session = snap.session
+	_won = WinJudge.is_won(board)
+	return true

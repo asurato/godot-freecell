@@ -13,6 +13,8 @@ const _DOUBLE_CLICK_THRESHOLD_MS := 350
 @export var new_button_path: NodePath
 @export var restart_button_path: NodePath
 @export var status_label_path: NodePath
+@export var save_button_path: NodePath
+@export var load_button_path: NodePath
 
 var _game: Game
 var _tableau_piles: Array = []
@@ -63,6 +65,12 @@ func _wire_buttons() -> void:
 	if restart_button_path != NodePath():
 		var btn := get_node(restart_button_path) as Button
 		btn.pressed.connect(_on_restart_pressed)
+	if save_button_path != NodePath():
+		var btn := get_node(save_button_path) as Button
+		btn.pressed.connect(_on_save_pressed)
+	if load_button_path != NodePath():
+		var btn := get_node(load_button_path) as Button
+		btn.pressed.connect(_on_load_pressed)
 
 
 func _start_new_game(game_seed: int) -> void:
@@ -135,3 +143,13 @@ func _on_restart_pressed() -> void:
 	_game.restart()
 	_sync_view(true)
 	_update_status()
+
+
+func _on_save_pressed() -> void:
+	_game.snapshot_save("user://debug_save.tres")
+
+
+func _on_load_pressed() -> void:
+	if _game.snapshot_load("user://debug_save.tres"):
+		_sync_view(true)
+		_update_status()
