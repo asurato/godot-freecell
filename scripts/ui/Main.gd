@@ -12,6 +12,8 @@ const _DOUBLE_CLICK_THRESHOLD_MS := 350
 @export var home_paths: Array[NodePath] = []
 @export var new_button_path: NodePath
 @export var restart_button_path: NodePath
+@export var undo_button_path: NodePath
+@export var redo_button_path: NodePath
 @export var status_label_path: NodePath
 @export var save_button_path: NodePath
 @export var load_button_path: NodePath
@@ -65,6 +67,12 @@ func _wire_buttons() -> void:
 	if restart_button_path != NodePath():
 		var btn := get_node(restart_button_path) as Button
 		btn.pressed.connect(_on_restart_pressed)
+	if undo_button_path != NodePath():
+		var btn := get_node(undo_button_path) as Button
+		btn.pressed.connect(_on_undo_pressed)
+	if redo_button_path != NodePath():
+		var btn := get_node(redo_button_path) as Button
+		btn.pressed.connect(_on_redo_pressed)
 	if save_button_path != NodePath():
 		var btn := get_node(save_button_path) as Button
 		btn.pressed.connect(_on_save_pressed)
@@ -142,6 +150,18 @@ func _on_new_pressed() -> void:
 func _on_restart_pressed() -> void:
 	_game.restart()
 	_sync_view(true)
+	_update_status()
+
+
+func _on_undo_pressed() -> void:
+	_game.undo()
+	_sync_view()
+	_update_status()
+
+
+func _on_redo_pressed() -> void:
+	_game.redo()
+	_sync_view()
 	_update_status()
 
 

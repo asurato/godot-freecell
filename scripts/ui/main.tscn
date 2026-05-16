@@ -17,6 +17,8 @@ free_paths = [NodePath("Board/Free0"), NodePath("Board/Free1"), NodePath("Board/
 home_paths = [NodePath("Board/Home0"), NodePath("Board/Home1"), NodePath("Board/Home2"), NodePath("Board/Home3")]
 new_button_path = NodePath("HUD/NewButton")
 restart_button_path = NodePath("HUD/RestartButton")
+undo_button_path = NodePath("HUD/UndoButton")
+redo_button_path = NodePath("HUD/RedoButton")
 status_label_path = NodePath("HUD/StatusLabel")
 save_button_path = NodePath("HUD/SaveButton")
 load_button_path = NodePath("HUD/LoadButton")
@@ -299,6 +301,22 @@ offset_top = 685.0
 offset_right = 1270.0
 offset_bottom = 720.0
 text = "Restart"
+
+[node name="UndoButton" type="Button" parent="HUD"]
+layout_mode = 0
+offset_left = 840.0
+offset_top = 685.0
+offset_right = 940.0
+offset_bottom = 720.0
+text = "Undo"
+
+[node name="RedoButton" type="Button" parent="HUD"]
+layout_mode = 0
+offset_left = 950.0
+offset_top = 685.0
+offset_right = 1050.0
+offset_bottom = 720.0
+text = "Redo"
 
 [node name="SaveButton" type="Button" parent="HUD"]
 layout_mode = 0

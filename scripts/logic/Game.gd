@@ -48,8 +48,7 @@ func move(from: ZoneRefResource, to: ZoneRefResource, count: int = 1) -> Array[M
 	if not can_move(from, to, count):
 		return []
 	var moves := Mover.apply_move(board, from, to, count)
-	history.undo_stack.append(moves)
-	history.redo_stack.clear()
+	HistoryOps.push(history, moves)
 	_won = WinJudge.is_won(board)
 	return moves
 
@@ -66,14 +65,22 @@ func double_click(from: ZoneRefResource) -> Array[MoveResource]:
 	return move(from, to)
 
 
-## undo は HistoryOps 実装後に有効化する。
+## 直前の手を取り消し、巻き戻した MoveResource の配列を返す。取り消せなければ空配列。
 func undo() -> Array[MoveResource]:
-	return []
+	if not can_undo():
+		return []
+	var moves := HistoryOps.undo(board, history)
+	_won = false
+	return moves
 
 
-## redo は HistoryOps 実装後に有効化する。
+## redo で手を再実行し、適用した MoveResource の配列を返す。再実行できなければ空配列。
 func redo() -> Array[MoveResource]:
-	return []
+	if not can_redo():
+		return []
+	var moves := HistoryOps.redo(board, history)
+	_won = WinJudge.is_won(board)
+	return moves
 
 
 # ---- 状態問い合わせ ----

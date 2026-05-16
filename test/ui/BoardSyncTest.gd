@@ -235,6 +235,81 @@ func test_move_to_free_then_sync() -> void:
 	assert_eq(w.free[0]._held_cards[0], node)
 	assert_eq(w.tableau[0]._held_cards.size(), 0)
 
+# ---- Game.undo/redo → BoardSync.sync 統合フロー ----
+
+func test_undo_then_sync_reverts_card_to_source_pile() -> void:
+	var game := Game.new()
+	BoardOps.init_empty(game.board)
+	var card_res := _card(CardResource.Suit.CLUBS, 3)
+	BoardOps.tableau_push(game.board, 0, card_res)
+
+	var w := _build_world(game)
+	var node := _make_card_node(w.tableau[0], "card_clubs_03", "clubs", 3)
+	var card_nodes := {"card_clubs_03": node}
+	BoardSync.sync(game.board, w.tableau, w.free, w.home, card_nodes, true)
+
+	game.move(_zone(ZoneRefResource.Zone.TABLEAU, 0), _zone(ZoneRefResource.Zone.FREE, 0))
+	BoardSync.sync(game.board, w.tableau, w.free, w.home, card_nodes, true)
+	assert_eq(w.free[0]._held_cards.size(), 1)
+
+	game.undo()
+	BoardSync.sync(game.board, w.tableau, w.free, w.home, card_nodes, true)
+	assert_eq(w.tableau[0]._held_cards.size(), 1)
+	assert_eq(w.tableau[0]._held_cards[0], node)
+	assert_eq(w.free[0]._held_cards.size(), 0)
+
+func test_undo_multi_then_sync_preserves_order() -> void:
+	var game := Game.new()
+	BoardOps.init_empty(game.board)
+	var res_8 := _card(CardResource.Suit.HEARTS, 8)
+	var res_7 := _card(CardResource.Suit.SPADES, 7)
+	BoardOps.tableau_push(game.board, 0, res_8)
+	BoardOps.tableau_push(game.board, 0, res_7)
+	BoardOps.tableau_push(game.board, 1, _card(CardResource.Suit.CLUBS, 9))
+
+	var w := _build_world(game)
+	var node_8 := _make_card_node(w.tableau[0], "card_hearts_08", "hearts", 8)
+	var node_7 := _make_card_node(w.tableau[0], "card_spades_07", "spades", 7)
+	var node_9 := _make_card_node(w.tableau[1], "card_clubs_09", "clubs", 9)
+	var card_nodes := {"card_hearts_08": node_8, "card_spades_07": node_7, "card_clubs_09": node_9}
+	BoardSync.sync(game.board, w.tableau, w.free, w.home, card_nodes, true)
+
+	# 2枚を列1（9の上）へ移動
+	game.move(_zone(ZoneRefResource.Zone.TABLEAU, 0), _zone(ZoneRefResource.Zone.TABLEAU, 1), 2)
+	BoardSync.sync(game.board, w.tableau, w.free, w.home, card_nodes, true)
+	assert_eq(w.tableau[1]._held_cards.size(), 3)
+
+	game.undo()
+	BoardSync.sync(game.board, w.tableau, w.free, w.home, card_nodes, true)
+	# 元の列0に 8→7 の順（下→上）で戻る
+	assert_eq(w.tableau[0]._held_cards.size(), 2)
+	assert_eq(w.tableau[0]._held_cards[0], node_8)
+	assert_eq(w.tableau[0]._held_cards[1], node_7)
+	assert_eq(w.tableau[1]._held_cards.size(), 1)
+
+func test_redo_then_sync_reapplies_move() -> void:
+	var game := Game.new()
+	BoardOps.init_empty(game.board)
+	var card_res := _card(CardResource.Suit.HEARTS, CardResource.RANK_ACE)
+	BoardOps.tableau_push(game.board, 0, card_res)
+
+	var w := _build_world(game)
+	var node := _make_card_node(w.tableau[0], "card_hearts_A", "hearts", 1)
+	var card_nodes := {"card_hearts_A": node}
+	BoardSync.sync(game.board, w.tableau, w.free, w.home, card_nodes, true)
+
+	game.move(_zone(ZoneRefResource.Zone.TABLEAU, 0), _zone(ZoneRefResource.Zone.HOME, CardResource.Suit.HEARTS))
+	BoardSync.sync(game.board, w.tableau, w.free, w.home, card_nodes, true)
+	game.undo()
+	BoardSync.sync(game.board, w.tableau, w.free, w.home, card_nodes, true)
+	assert_eq(w.tableau[0]._held_cards.size(), 1)
+
+	game.redo()
+	BoardSync.sync(game.board, w.tableau, w.free, w.home, card_nodes, true)
+	assert_eq(w.home[CardResource.Suit.HEARTS]._held_cards.size(), 1)
+	assert_eq(w.home[CardResource.Suit.HEARTS]._held_cards[0], node)
+	assert_eq(w.tableau[0]._held_cards.size(), 0)
+
 func test_move_ace_to_home_then_sync() -> void:
 	var game := Game.new()
 	BoardOps.init_empty(game.board)

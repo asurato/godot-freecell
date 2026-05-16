@@ -22,6 +22,30 @@ static func revert_single(board: BoardResource, move: MoveResource) -> void:
 	_pop(board, move.to)
 	_push(board, move.from, move.card)
 
+## moves（移動順: 下→上）を一括で逆適用し、from 列に元の順序で積み直す。
+## 複数枚 undo に使う。moves は同じ from を指している前提。
+static func revert_multi(board: BoardResource, moves: Array[MoveResource]) -> void:
+	var count := moves.size()
+	var buf: Array[CardResource] = []
+	# to の上から順に pop してバッファへ（末尾 = 上から取る）
+	for i in range(count - 1, -1, -1):
+		buf.append(_pop(board, moves[i].to))
+	# buf は [上カード, ..., 下カード] なので逆順に from へ push → 下→上の順に積まれる
+	for i in range(buf.size() - 1, -1, -1):
+		_push(board, moves[0].from, buf[i])
+
+## moves（移動順: 下→上）を一括で再適用し、to 列に元の順序で積み直す。
+## 複数枚 redo に使う。moves は同じ from を指している前提。
+static func apply_multi_from_moves(board: BoardResource, moves: Array[MoveResource]) -> void:
+	var count := moves.size()
+	var buf: Array[CardResource] = []
+	# from の上から順に pop してバッファへ（末尾 = 上から取る）
+	for i in range(count - 1, -1, -1):
+		buf.append(_pop(board, moves[i].from))
+	# buf は [上カード, ..., 下カード] なので逆順に to へ push → 下→上の順に積まれる
+	for i in range(buf.size() - 1, -1, -1):
+		_push(board, moves[0].to, buf[i])
+
 ## from_col から to へ count 枚まとめて移動を適用し、MoveResource の配列を返す。
 ## 配列は移動順（下のカードから）で格納される。
 static func apply_multi(board: BoardResource, from_col: int, to: ZoneRefResource, count: int) -> Array[MoveResource]:
