@@ -8,3 +8,6 @@
 
 # Local Claude Code settings
 .claude/settings.local.json
+
+# Web export output
+/exports/

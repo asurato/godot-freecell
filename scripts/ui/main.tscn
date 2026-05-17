@@ -1,15 +1,18 @@
-[gd_scene load_steps=5 format=3 uid="uid://b1freecellmain00"]
+[gd_scene format=3 uid="uid://bnqbsvytrvsfv"]
 
-[ext_resource type="Script" path="res://scripts/ui/Main.gd" id="1_main"]
-[ext_resource type="Script" path="res://scripts/ui/FreecellPile.gd" id="2_pile"]
+[ext_resource type="Script" uid="uid://cakxpyt8wn87f" path="res://scripts/ui/Main.gd" id="1_main"]
+[ext_resource type="Script" uid="uid://dujmcb2kk37ck" path="res://scripts/ui/FreecellPile.gd" id="2_pile"]
 [ext_resource type="Script" uid="uid://clqgq1n7v0ar" path="res://addons/card-framework/card_manager.gd" id="3_cm"]
-[ext_resource type="PackedScene" uid="uid://b1freecellfactory0" path="res://scripts/ui/FreecellCardFactory.tscn" id="4_factory"]
+[ext_resource type="PackedScene" uid="uid://cmoyy3hogroy4" path="res://scripts/ui/FreecellCardFactory.tscn" id="4_factory"]
+[ext_resource type="Script" uid="uid://cp2j3epnofkra" path="res://scripts/ui/WinDialog.gd" id="5_windialog"]
 
-[node name="Main" type="Control"]
+[node name="Main" type="Control" unique_id=1367288659]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 script = ExtResource("1_main")
 card_manager_path = NodePath("CardManager")
 tableau_paths = [NodePath("Board/Tableau0"), NodePath("Board/Tableau1"), NodePath("Board/Tableau2"), NodePath("Board/Tableau3"), NodePath("Board/Tableau4"), NodePath("Board/Tableau5"), NodePath("Board/Tableau6"), NodePath("Board/Tableau7")]
@@ -19,160 +22,159 @@ new_button_path = NodePath("HUD/NewButton")
 restart_button_path = NodePath("HUD/RestartButton")
 undo_button_path = NodePath("HUD/UndoButton")
 redo_button_path = NodePath("HUD/RedoButton")
-status_label_path = NodePath("HUD/StatusLabel")
-save_button_path = NodePath("HUD/SaveButton")
-load_button_path = NodePath("HUD/LoadButton")
 time_label_path = NodePath("HUD/TimeLabel")
 moves_label_path = NodePath("HUD/MovesLabel")
 played_label_path = NodePath("HUD/PlayedLabel")
 won_label_path = NodePath("HUD/WonLabel")
 win_rate_label_path = NodePath("HUD/WinRateLabel")
+win_dialog_path = NodePath("WinDialog")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="ColorRect" parent="." unique_id=564622344]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 color = Color(0.094, 0.349, 0.231, 1)
 
-[node name="CardManager" type="Control" parent="."]
+[node name="CardManager" type="Control" parent="." unique_id=66135056]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("3_cm")
 card_size = Vector2(100, 140)
 card_factory_scene = ExtResource("4_factory")
 
-[node name="Board" type="Control" parent="."]
+[node name="Board" type="Control" parent="." unique_id=1739042470]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 
-[node name="Free0" type="Control" parent="Board"]
-layout_mode = 0
+[node name="Free0" type="Control" parent="Board" unique_id=560508808]
+z_index = 1
+anchors_preset = 0
 offset_left = 20.0
 offset_top = 16.0
 offset_right = 120.0
 offset_bottom = 156.0
-z_index = 1
 script = ExtResource("2_pile")
+zone_type = 1
 stack_display_gap = 0
 max_stack_display = 1
 layout = 1
-allow_card_movement = true
-restrict_to_top_card = true
-align_drop_zone_with_top_card = true
-zone_type = 1
-zone_index = 0
 
-[node name="Free1" type="Control" parent="Board"]
-layout_mode = 0
+[node name="Free1" type="Control" parent="Board" unique_id=1621720708]
+z_index = 1
+anchors_preset = 0
 offset_left = 130.0
 offset_top = 16.0
 offset_right = 230.0
 offset_bottom = 156.0
-z_index = 1
 script = ExtResource("2_pile")
+zone_type = 1
+zone_index = 1
 stack_display_gap = 0
 max_stack_display = 1
 layout = 1
-zone_type = 1
-zone_index = 1
 
-[node name="Free2" type="Control" parent="Board"]
-layout_mode = 0
+[node name="Free2" type="Control" parent="Board" unique_id=339782147]
+z_index = 1
+anchors_preset = 0
 offset_left = 240.0
 offset_top = 16.0
 offset_right = 340.0
 offset_bottom = 156.0
-z_index = 1
 script = ExtResource("2_pile")
+zone_type = 1
+zone_index = 2
 stack_display_gap = 0
 max_stack_display = 1
 layout = 1
-zone_type = 1
-zone_index = 2
 
-[node name="Free3" type="Control" parent="Board"]
-layout_mode = 0
+[node name="Free3" type="Control" parent="Board" unique_id=675408474]
+z_index = 1
+anchors_preset = 0
 offset_left = 350.0
 offset_top = 16.0
 offset_right = 450.0
 offset_bottom = 156.0
-z_index = 1
 script = ExtResource("2_pile")
+zone_type = 1
+zone_index = 3
 stack_display_gap = 0
 max_stack_display = 1
 layout = 1
-zone_type = 1
-zone_index = 3
 
-[node name="Home0" type="Control" parent="Board"]
-layout_mode = 0
+[node name="Home0" type="Control" parent="Board" unique_id=2083170479]
+z_index = 1
+anchors_preset = 0
 offset_left = 780.0
 offset_top = 16.0
 offset_right = 880.0
 offset_bottom = 156.0
-z_index = 1
 script = ExtResource("2_pile")
+zone_type = 2
 stack_display_gap = 0
 max_stack_display = 1
 layout = 1
 allow_card_movement = false
-zone_type = 2
-zone_index = 0
 
-[node name="Home1" type="Control" parent="Board"]
-layout_mode = 0
+[node name="Home1" type="Control" parent="Board" unique_id=511285224]
+z_index = 1
+anchors_preset = 0
 offset_left = 890.0
 offset_top = 16.0
 offset_right = 990.0
 offset_bottom = 156.0
-z_index = 1
 script = ExtResource("2_pile")
+zone_type = 2
+zone_index = 1
 stack_display_gap = 0
 max_stack_display = 1
 layout = 1
 allow_card_movement = false
-zone_type = 2
-zone_index = 1
 
-[node name="Home2" type="Control" parent="Board"]
-layout_mode = 0
+[node name="Home2" type="Control" parent="Board" unique_id=1115775833]
+z_index = 1
+anchors_preset = 0
 offset_left = 1000.0
 offset_top = 16.0
 offset_right = 1100.0
 offset_bottom = 156.0
-z_index = 1
 script = ExtResource("2_pile")
+zone_type = 2
+zone_index = 2
 stack_display_gap = 0
 max_stack_display = 1
 layout = 1
 allow_card_movement = false
-zone_type = 2
-zone_index = 2
 
-[node name="Home3" type="Control" parent="Board"]
-layout_mode = 0
+[node name="Home3" type="Control" parent="Board" unique_id=526714294]
+z_index = 1
+anchors_preset = 0
 offset_left = 1110.0
 offset_top = 16.0
 offset_right = 1210.0
 offset_bottom = 156.0
-z_index = 1
 script = ExtResource("2_pile")
+zone_type = 2
+zone_index = 3
 stack_display_gap = 0
 max_stack_display = 1
 layout = 1
 allow_card_movement = false
-zone_type = 2
-zone_index = 3
 
-[node name="Tableau0" type="Control" parent="Board"]
-layout_mode = 0
+[node name="Tableau0" type="Control" parent="Board" unique_id=1537943376]
+anchors_preset = 0
 offset_left = 20.0
 offset_top = 172.0
 offset_right = 120.0
@@ -181,118 +183,101 @@ script = ExtResource("2_pile")
 stack_display_gap = 28
 max_stack_display = 22
 layout = 1
-zone_type = 0
-zone_index = 0
 
-[node name="Tableau1" type="Control" parent="Board"]
-layout_mode = 0
+[node name="Tableau1" type="Control" parent="Board" unique_id=1055621272]
+anchors_preset = 0
 offset_left = 170.0
 offset_top = 172.0
 offset_right = 270.0
 offset_bottom = 312.0
 script = ExtResource("2_pile")
+zone_index = 1
 stack_display_gap = 28
 max_stack_display = 22
 layout = 1
-zone_type = 0
-zone_index = 1
 
-[node name="Tableau2" type="Control" parent="Board"]
-layout_mode = 0
+[node name="Tableau2" type="Control" parent="Board" unique_id=768636242]
+anchors_preset = 0
 offset_left = 320.0
 offset_top = 172.0
 offset_right = 420.0
 offset_bottom = 312.0
 script = ExtResource("2_pile")
+zone_index = 2
 stack_display_gap = 28
 max_stack_display = 22
 layout = 1
-zone_type = 0
-zone_index = 2
 
-[node name="Tableau3" type="Control" parent="Board"]
-layout_mode = 0
+[node name="Tableau3" type="Control" parent="Board" unique_id=1163619578]
+anchors_preset = 0
 offset_left = 470.0
 offset_top = 172.0
 offset_right = 570.0
 offset_bottom = 312.0
 script = ExtResource("2_pile")
+zone_index = 3
 stack_display_gap = 28
 max_stack_display = 22
 layout = 1
-zone_type = 0
-zone_index = 3
 
-[node name="Tableau4" type="Control" parent="Board"]
-layout_mode = 0
+[node name="Tableau4" type="Control" parent="Board" unique_id=1650874967]
+anchors_preset = 0
 offset_left = 620.0
 offset_top = 172.0
 offset_right = 720.0
 offset_bottom = 312.0
 script = ExtResource("2_pile")
+zone_index = 4
 stack_display_gap = 28
 max_stack_display = 22
 layout = 1
-zone_type = 0
-zone_index = 4
 
-[node name="Tableau5" type="Control" parent="Board"]
-layout_mode = 0
+[node name="Tableau5" type="Control" parent="Board" unique_id=1543132804]
+anchors_preset = 0
 offset_left = 770.0
 offset_top = 172.0
 offset_right = 870.0
 offset_bottom = 312.0
 script = ExtResource("2_pile")
+zone_index = 5
 stack_display_gap = 28
 max_stack_display = 22
 layout = 1
-zone_type = 0
-zone_index = 5
 
-[node name="Tableau6" type="Control" parent="Board"]
-layout_mode = 0
+[node name="Tableau6" type="Control" parent="Board" unique_id=1904296776]
+anchors_preset = 0
 offset_left = 920.0
 offset_top = 172.0
 offset_right = 1020.0
 offset_bottom = 312.0
 script = ExtResource("2_pile")
+zone_index = 6
 stack_display_gap = 28
 max_stack_display = 22
 layout = 1
-zone_type = 0
-zone_index = 6
 
-[node name="Tableau7" type="Control" parent="Board"]
-layout_mode = 0
+[node name="Tableau7" type="Control" parent="Board" unique_id=456095977]
+anchors_preset = 0
 offset_left = 1070.0
 offset_top = 172.0
 offset_right = 1170.0
 offset_bottom = 312.0
 script = ExtResource("2_pile")
+zone_index = 7
 stack_display_gap = 28
 max_stack_display = 22
 layout = 1
-zone_type = 0
-zone_index = 7
 
-[node name="HUD" type="Control" parent="."]
+[node name="HUD" type="Control" parent="." unique_id=763420573]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 
-[node name="StatusLabel" type="Label" parent="HUD"]
-layout_mode = 0
-offset_left = 500.0
-offset_top = 690.0
-offset_right = 830.0
-offset_bottom = 715.0
-horizontal_alignment = 1
-theme_override_colors/font_color = Color(1, 1, 0, 1)
-text = ""
-
-[node name="TimeLabel" type="Label" parent="HUD"]
+[node name="TimeLabel" type="Label" parent="HUD" unique_id=1371912722]
 layout_mode = 0
 offset_left = 20.0
 offset_top = 690.0
@@ -301,7 +286,7 @@ offset_bottom = 715.0
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 text = "Time 00:00"
 
-[node name="MovesLabel" type="Label" parent="HUD"]
+[node name="MovesLabel" type="Label" parent="HUD" unique_id=930495805]
 layout_mode = 0
 offset_left = 170.0
 offset_top = 690.0
@@ -310,7 +295,7 @@ offset_bottom = 715.0
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 text = "Moves 0"
 
-[node name="PlayedLabel" type="Label" parent="HUD"]
+[node name="PlayedLabel" type="Label" parent="HUD" unique_id=1620217071]
 layout_mode = 0
 offset_left = 450.0
 offset_top = 690.0
@@ -319,7 +304,7 @@ offset_bottom = 715.0
 theme_override_colors/font_color = Color(0.8, 0.8, 0.8, 1)
 text = "Played 0"
 
-[node name="WonLabel" type="Label" parent="HUD"]
+[node name="WonLabel" type="Label" parent="HUD" unique_id=1484501763]
 layout_mode = 0
 offset_left = 570.0
 offset_top = 690.0
@@ -328,7 +313,7 @@ offset_bottom = 715.0
 theme_override_colors/font_color = Color(0.8, 0.8, 0.8, 1)
 text = "Won 0"
 
-[node name="WinRateLabel" type="Label" parent="HUD"]
+[node name="WinRateLabel" type="Label" parent="HUD" unique_id=80401511]
 layout_mode = 0
 offset_left = 670.0
 offset_top = 690.0
@@ -337,7 +322,7 @@ offset_bottom = 715.0
 theme_override_colors/font_color = Color(0.8, 0.8, 0.8, 1)
 text = "Win% -"
 
-[node name="NewButton" type="Button" parent="HUD"]
+[node name="NewButton" type="Button" parent="HUD" unique_id=780911143]
 layout_mode = 0
 offset_left = 1060.0
 offset_top = 685.0
@@ -345,7 +330,7 @@ offset_right = 1160.0
 offset_bottom = 720.0
 text = "New"
 
-[node name="RestartButton" type="Button" parent="HUD"]
+[node name="RestartButton" type="Button" parent="HUD" unique_id=409173640]
 layout_mode = 0
 offset_left = 1170.0
 offset_top = 685.0
@@ -353,7 +338,7 @@ offset_right = 1270.0
 offset_bottom = 720.0
 text = "Restart"
 
-[node name="UndoButton" type="Button" parent="HUD"]
+[node name="UndoButton" type="Button" parent="HUD" unique_id=291787932]
 layout_mode = 0
 offset_left = 840.0
 offset_top = 685.0
@@ -361,7 +346,7 @@ offset_right = 940.0
 offset_bottom = 720.0
 text = "Undo"
 
-[node name="RedoButton" type="Button" parent="HUD"]
+[node name="RedoButton" type="Button" parent="HUD" unique_id=1423735544]
 layout_mode = 0
 offset_left = 950.0
 offset_top = 685.0
@@ -369,18 +354,66 @@ offset_right = 1050.0
 offset_bottom = 720.0
 text = "Redo"
 
-[node name="SaveButton" type="Button" parent="HUD"]
-layout_mode = 0
-offset_left = 20.0
-offset_top = 685.0
-offset_right = 120.0
-offset_bottom = 720.0
-text = "[DEV] Save"
+[node name="WinDialog" type="Control" parent="." unique_id=423050177]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("5_windialog")
+time_label_path = NodePath("Panel/VBox/TimeLabel")
+moves_label_path = NodePath("Panel/VBox/MovesLabel")
+new_button_path = NodePath("Panel/VBox/NewButton")
 
-[node name="LoadButton" type="Button" parent="HUD"]
-layout_mode = 0
-offset_left = 130.0
-offset_top = 685.0
-offset_right = 230.0
-offset_bottom = 720.0
-text = "[DEV] Load"
+[node name="Overlay" type="ColorRect" parent="WinDialog" unique_id=1868420063]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Panel" type="PanelContainer" parent="WinDialog" unique_id=663996434]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -200.0
+offset_top = -150.0
+offset_right = 200.0
+offset_bottom = 150.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="WinDialog/Panel" unique_id=1445355584]
+layout_mode = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="CongratsLabel" type="Label" parent="WinDialog/Panel/VBox" unique_id=1361717839]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0, 1)
+theme_override_font_sizes/font_size = 32
+text = "Congratulations!"
+horizontal_alignment = 1
+
+[node name="TimeLabel" type="Label" parent="WinDialog/Panel/VBox" unique_id=1115862421]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "00:00"
+horizontal_alignment = 1
+
+[node name="MovesLabel" type="Label" parent="WinDialog/Panel/VBox" unique_id=482522754]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "0 moves"
+horizontal_alignment = 1
+
+[node name="NewButton" type="Button" parent="WinDialog/Panel/VBox" unique_id=683159909]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "New Game"

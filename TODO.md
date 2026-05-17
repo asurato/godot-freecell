@@ -87,30 +87,31 @@ undo/SafeAutoSendなしで、カードを動かして勝利できる最小構成
 
 ### D-1 ロジック層
 
-- [ ] `SessionStatsOps.gd` — `tick` / `record_move` / `stop` / `reset` / `format_elapsed`
-- [ ] `SessionStatsOpsTest.gd`
-- [ ] `CumulativeStatsOps.gd` — `record_win` / `record_loss` / `format_win_rate`
-- [ ] `CumulativeStatsOpsTest.gd`
+- [X] `SessionStatsOps.gd` — `tick` / `record_move` / `stop` / `reset` / `format_elapsed`
+- [X] `SessionStatsOpsTest.gd`
+- [X] `CumulativeStatsOps.gd` — `record_win` / `record_loss` / `format_win_rate`
+- [X] `CumulativeStatsOpsTest.gd`
 
 ### D-2 Game.gd
 
-- [ ] `tick(delta)` を SessionStatsOps に接続
-- [ ] `move` に `SessionStatsOps.record_move` を追加
-- [ ] `_counted` フラグと通算統計への計上（`record_win` / `record_loss`）
+- [X] `tick(delta)` を SessionStatsOps に接続
+- [X] `move` に `SessionStatsOps.record_move` を追加
+- [X] `_counted` フラグと通算統計への計上（`record_win` / `record_loss`）
 
 ### D-3 UI層・動作確認
 
-- [ ] HUD に手数・タイムを表示
-- [ ] 通算統計を `ResourceSaver` / `ResourceLoader` で永続化
-- [ ] アプリ再起動後も統計が残る
+- [X] HUD に手数・タイムを表示
+- [X] 通算統計を `ResourceSaver` / `ResourceLoader` で永続化
+- [X] アプリ再起動後も統計が残る
 
 ---
 
 ## イテレーション E: 仕上げ
 
-- [ ] 勝利ダイアログ
-- [ ] Webエクスポート設定
-- [ ] 全体動作確認・バグ修正
+- [x] 勝利ダイアログ（WinDialog.gd + main.tscn に追加）
+- [x] DEV用 Save/Load ボタンを削除
+- [x] Webエクスポート設定（export_presets.cfg 作成）
+- [x] 全体動作確認・バグ修正（F5 で通しプレイ）
 
 ---
 

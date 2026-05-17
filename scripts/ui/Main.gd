@@ -15,16 +15,15 @@ const _CUMULATIVE_SAVE_PATH := "user://cumulative_stats.tres"
 @export var restart_button_path: NodePath
 @export var undo_button_path: NodePath
 @export var redo_button_path: NodePath
-@export var status_label_path: NodePath
-@export var save_button_path: NodePath
-@export var load_button_path: NodePath
 @export var time_label_path: NodePath
 @export var moves_label_path: NodePath
 @export var played_label_path: NodePath
 @export var won_label_path: NodePath
 @export var win_rate_label_path: NodePath
+@export var win_dialog_path: NodePath
 
 var _game: Game
+var _win_dialog: Node = null
 var _tableau_piles: Array = []
 var _free_piles: Array = []
 var _home_piles: Array = []
@@ -45,6 +44,7 @@ func _ready() -> void:
 	_collect_piles()
 	_wire_piles()
 	_wire_buttons()
+	_wire_win_dialog()
 	# CardManager の preload_card_data() が完了するのを待ってからカードを生成する
 	call_deferred("_start_new_game", Time.get_ticks_msec())
 
@@ -85,19 +85,21 @@ func _wire_buttons() -> void:
 	if redo_button_path != NodePath():
 		var btn := get_node(redo_button_path) as Button
 		btn.pressed.connect(_on_redo_pressed)
-	if save_button_path != NodePath():
-		var btn := get_node(save_button_path) as Button
-		btn.pressed.connect(_on_save_pressed)
-	if load_button_path != NodePath():
-		var btn := get_node(load_button_path) as Button
-		btn.pressed.connect(_on_load_pressed)
+
+
+func _wire_win_dialog() -> void:
+	if win_dialog_path == NodePath():
+		return
+	_win_dialog = get_node(win_dialog_path)
+	_win_dialog.new_game_requested.connect(_on_new_pressed)
 
 
 func _start_new_game(game_seed: int) -> void:
 	_game.new_game(game_seed)
 	_spawn_all_cards_if_needed()
 	_sync_view(true)
-	_update_status()
+	if _win_dialog != null:
+		_win_dialog.hide()
 
 
 func _spawn_all_cards_if_needed() -> void:
@@ -124,13 +126,9 @@ func _sync_view(instant: bool = false) -> void:
 
 
 func _update_status() -> void:
-	if status_label_path == NodePath():
-		return
-	var label := get_node(status_label_path) as Label
-	if _game.is_won():
-		label.text = "Congratulations!"
-	else:
-		label.text = ""
+	if _game.is_won() and _win_dialog != null and not _win_dialog.visible:
+		var elapsed := SessionStatsOps.format_elapsed(_game.session)
+		_win_dialog.show_win(elapsed, _game.session.moves)
 
 
 func _update_hud() -> void:
@@ -178,9 +176,10 @@ func _on_new_pressed() -> void:
 
 
 func _on_restart_pressed() -> void:
+	if _win_dialog != null:
+		_win_dialog.hide()
 	_game.restart()
 	_sync_view(true)
-	_update_status()
 	_save_cumulative()
 
 
@@ -206,13 +205,3 @@ func _load_cumulative() -> CumulativeStatsResource:
 
 func _save_cumulative() -> void:
 	ResourceSaver.save(_game.cumulative, _CUMULATIVE_SAVE_PATH)
-
-
-func _on_save_pressed() -> void:
-	_game.snapshot_save("user://debug_save.tres")
-
-
-func _on_load_pressed() -> void:
-	if _game.snapshot_load("user://debug_save.tres"):
-		_sync_view(true)
-		_update_status()
